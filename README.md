@@ -404,6 +404,59 @@ Mean test accuracy %, 5-fold CV:
 | covertype_200k | 80.82 | 92.08 | 90.36 | 90.35 | 92.71 | 72.33 | 65.44 | 89.24 | **92.77** | 89.84 |
 | covertype | 81.87 | 95.07 | 94.36 | 94.35 | 95.25 | 72.47 | 65.44 | 92.89 | **95.53** | 93.87 |
 
+### Part E: figures (`results/figures/`, PNG and PDF; `make plots`)
+
+| figure | content |
+|---|---|
+| `sweep_<factor>` (8) | test accuracy (mean ± std, 3 seeds) vs hidden units, depth, activation, lr, batch, momentum, output, L2; one line per dataset; log x for lr, L2, hidden units, batch; diverged runs marked ✕ |
+| `time_per_epoch` | ms/epoch vs batch size and vs hidden units (log-log) |
+| `learning_curves` | train vs validation loss and accuracy per epoch, one column per dataset |
+| `scaling` | train time and peak memory vs rows (log-log) and vs parameter count |
+| `compare_accuracy`, `compare_fit_time` | every classifier per dataset (5-fold CV), fit time on a log scale |
+| `before_after` | CPU optimization from the performance pass (v0-baseline vs now) |
+
+Colors follow a fixed per-dataset order (the dataviz reference palette's first slots).
+Each dataset also has its own marker, so color is not the only cue.
+
+### Findings
+
+- **The hidden layer matters on covertype and connect4, not on adult.**
+  LogisticRegression (no hidden layer) vs tuned fnn: covertype 72.47% vs 95.07%,
+  connect4 75.71% vs 83.97%, adult 85.23% vs 85.81%, mushroom 100% for both.
+- **Covertype needs depth, a smooth activation and more epochs.** One-factor changes from
+  the sanity config each help: 3 layers 86.97%, tanh 84.30%, 256 units 83.10%, against
+  80.91% for 1×64. The combined 3×128 tanh net reaches 92.22% on covertype_200k (+11.3
+  points). In 5-fold CV on all 581k rows it reaches 95.07 ± 0.08%, above dtree
+  (94.36%) and sklearn's tree (93.87%), and just under random forest (95.53%) and
+  sklearn's MLP with the same architecture (95.25%).
+- **Learning rate and batch size have a wide plateau and sharp edges.** lr 0.003–0.03
+  and batch 8–128 are within about 1 point everywhere. lr 0.3 diverges on covertype
+  (3/3 seeds) and collapses connect4 to the majority class (65.83%). Batch 1 does the
+  same. Full batch makes only 50 updates in 50 epochs: covertype 65.97%, chess
+  73.3 ± 22.1%.
+- **The learning curves show overfitting directly.** On adult, validation loss is lowest
+  at epoch 9 (0.303) and rises to 0.339 by epoch 100, while training loss keeps falling
+  and train accuracy climbs to 88%. Covertype's validation loss is still falling at
+  epoch 83, so 1×64 underfits there.
+- **Selecting on a small validation set can backfire.** The chess winner scored 100% on
+  seed 1's 224-row validation split but tests 98.12% vs 98.99% for the sanity config.
+  5-fold CV gives 98.18% vs 98.97%.
+- **The textbook choices, tested one at a time, are competitive.** Sigmoid output with
+  squared error stays within 2 points of softmax+CE everywhere and is +0.3 on covertype.
+  Sigmoid hidden units with uniform init stay within 1.4 points of ReLU and beat it on
+  covertype (84.01% vs 80.91%). Removing momentum costs 2.6 points on chess; L2 helps by
+  at most ~0.2 points and costs 8.3 at 1e-2 on covertype.
+- **Cost: time scales linearly, memory follows the data.** Time is linear in rows
+  (0.43 µs per row per epoch) and in parameters, while memory stays at the size of the
+  data (98.5 MB from 1k to 63k parameters). fnn processes use 4–25× less peak memory than the
+  sklearn processes on the same data. On the tuned covertype net, though, sklearn's MLP is 1.5× faster per
+  epoch: its OpenBLAS SGEMM beats fnn's kernels at 128-wide layers and batch 128, and
+  tanh adds 25% over ReLU in fnn. Training the tuned fnn on full covertype takes 132 s
+  per fold, against 2.1 s for dtree.
+- **Denormals slow down batch-1 training with momentum on one-hot data by ~9×.** The cause
+  and fix are described under Part A. Separately, the slower epochs at 2–8 hidden units
+  than at 16 come from the 16-wide register tiles, which tiny layers never fill.
+
 ## Code layout
 
 | file | contents |
@@ -423,6 +476,7 @@ Mean test accuracy %, 5-fold CV:
 | `scripts/run_tuning.py` | Part B grid + 3-seed confirmation |
 | `scripts/run_bench.py` | Part C: 5-fold CV and scaling |
 | `scripts/compare_classifiers.py` | Part D: copy dtree results, sklearn MLP + LogisticRegression, combined table |
+| `scripts/plot.py` | Part E figures |
 | `scripts/make_datasets.py` | generates the XOR, linearly separable and 3-blob datasets (pure Python, fixed seeds) |
 | `scripts/reference_numpy.py` | independent NumPy implementation for the exact-match check |
 | `tests/run_tests.py` | the validation suite run by `make test` |
