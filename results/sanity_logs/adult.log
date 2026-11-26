@@ -1,0 +1,17 @@
+fnn: encoding: input_dim=108 categorical=8 continuous=6 classes=2 (train 29305, val 3256, test 16281 rows)
+fnn: 29305 train rows (+3256 validation), 16281 test rows, 108 features, 2 classes, layers 108 64 2, 7106 parameters
+epoch     1  loss 0.315520  train_acc 0.8519  val_loss 0.314206  val_acc 0.8507
+epoch     2  loss 0.310737  train_acc 0.8534  val_loss 0.309856  val_acc 0.8538
+epoch     3  loss 0.303225  train_acc 0.8585  val_loss 0.304440  val_acc 0.8593
+epoch     4  loss 0.303686  train_acc 0.8585  val_loss 0.305200  val_acc 0.8572
+epoch     5  loss 0.301410  train_acc 0.8590  val_loss 0.304891  val_acc 0.8587
+epoch     6  loss 0.299389  train_acc 0.8606  val_loss 0.304643  val_acc 0.8553
+epoch     7  loss 0.298551  train_acc 0.8608  val_loss 0.304390  val_acc 0.8606
+epoch     8  loss 0.296897  train_acc 0.8619  val_loss 0.304646  val_acc 0.8581
+epoch     9  loss 0.296917  train_acc 0.8627  val_loss 0.302962  val_acc 0.8606
+epoch    10  loss 0.296803  train_acc 0.8628  val_loss 0.304108  val_acc 0.8590
+epoch    11  loss 0.295870  train_acc 0.8616  val_loss 0.305394  val_acc 0.8584
+epoch    12  loss 0.293344  train_acc 0.8641  val_loss 0.305137  val_acc 0.8600
+epoch    13  loss 0.293265  train_acc 0.8648  val_loss 0.305404  val_acc 0.8575
+epoch    14  loss 0.292902  train_acc 0.8638  val_loss 0.307615  val_acc 0.8572
+early stop at epoch 14 (best val_loss 0.302962, 5 epochs ago)

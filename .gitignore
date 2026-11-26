@@ -5,3 +5,5 @@ fnn_f64
 tests/out/
 __pycache__/
 *.o
+data/raw/
+data/processed/

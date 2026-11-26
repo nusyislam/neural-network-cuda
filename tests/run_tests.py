@@ -6,7 +6,8 @@
   c. XOR, 20 seeds, 2-2-1 and 2-4-1
   d. Linearly separable 2-D data and three Gaussian blobs
   e. Exact-match cross-check against scripts/reference_numpy.py
-  f. CLI error handling (non-numeric feature)
+  f. Feature encoding (one-hot, z-score, unseen category, constant column)
+  g. --folds/--fold row selection and CLI error messages
 
 Every fnn run is checked for sanitizer reports (AddressSanitizer,
 LeakSanitizer, UndefinedBehaviorSanitizer) in its stderr.
@@ -88,7 +89,8 @@ def test_textbook(binary):
     wout = os.path.join(OUT, f"textbook_{tag(binary)}.weights")
     p = run(binary, ["train", "--train", f"{d}/train.csv", "--test", f"{d}/train.csv", "--hidden", "2",
                      "--activation", "sigmoid", "--output", "sigmoid", "--lr", "0.9", "--batch", "1", "--epochs", "1",
-                     "--load-weights", f"{d}/init_weights.txt", "--trace", "--dump-weights", wout, "--log-every", "0"])
+                     "--load-weights", f"{d}/init_weights.txt", "--trace", "--dump-weights", wout, "--log-every", "0",
+                     "--scale", "none", "--classes", "0,1"])
     trace = {}
     for m in re.finditer(r"TRACE layer=(\d+) unit=(\d+) O=(\S+) Err=(\S+)", p.stdout):
         trace[(int(m.group(1)), int(m.group(2)))] = (float(m.group(3)), float(m.group(4)))
@@ -141,7 +143,7 @@ XOR_EPOCHS = 5000
 def xor_run(binary, hidden, seed):
     p = run(binary, ["train", "--train", f"{DATA}/xor.csv", "--test", f"{DATA}/xor.csv", "--hidden", str(hidden),
                      "--activation", "sigmoid", "--output", "sigmoid", "--init", "uniform", "--lr", "0.5", "--batch", "1",
-                     "--epochs", str(XOR_EPOCHS), "--seed", str(seed), "--log-every", "1"])
+                     "--epochs", str(XOR_EPOCHS), "--seed", str(seed), "--log-every", "1", "--scale", "none"])
     first = None
     for m in re.finditer(r"^epoch\s+(\d+)\s+loss \S+\s+train_acc (\S+)", p.stderr, re.M):
         if float(m.group(2)) == 1.0:
@@ -214,7 +216,7 @@ def test_numpy(binary, python):
     epochs = "5"
     train = f"{DATA}/blobs3_train.csv"
     for i, (label, c) in enumerate(configs):
-        opts = []
+        opts = ["--scale", "none"]  # the NumPy reference reads the raw features
         for k in ("hidden", "activation", "output", "lr", "batch", "momentum", "l2"):
             opts += [f"--{k}", c[k]]
         prefix = os.path.join(OUT, f"numpy_{tag(binary)}_{i}")
@@ -224,7 +226,7 @@ def test_numpy(binary, python):
         run(binary, ["train", "--train", train, "--test", train, "--load-weights", init, "--seed", str(10 + i),
                      "--epochs", epochs, "--dump-epochs", prefix, "--log-every", "0"] + opts)
         p = subprocess.run([python, os.path.join(ROOT, "scripts", "reference_numpy.py"), "--train", train,
-                            "--prefix", prefix, "--epochs", epochs, "--tol", "1e-5"] + opts,
+                            "--prefix", prefix, "--epochs", epochs, "--tol", "1e-5"] + opts[2:],
                            cwd=ROOT, capture_output=True, text=True)
         print(f"    {label}")
         for line in p.stdout.splitlines():
@@ -236,18 +238,108 @@ def test_numpy(binary, python):
 
 
 # ---------------------------------------------------------------------------
-# f. CLI errors
+# f. Feature encoding (one-hot, z-score, unseen category, constant column)
 # ---------------------------------------------------------------------------
-def test_cli(binary):
-    bad = os.path.join(OUT, "bad_feature.csv")
+def read_encoded(path):
+    with open(path) as f:
+        lines = [ln.strip() for ln in f if ln.strip()]
+    return lines[0], [[float(v) for v in ln.split(",")] for ln in lines[1:]]
+
+
+def test_encoder(binary):
+    d = os.path.join(DATA, "encoder")
+    prefix = os.path.join(OUT, f"enc_{tag(binary)}")
+    p = run(binary, ["train", "--train", f"{d}/train.csv", "--test", f"{d}/test.csv", "--categorical", "flag",
+                     "--epochs", "0", "--dump-encoded", prefix, "--log-every", "0"])
+    expected = {"train": [], "test": []}
+    header = None
+    with open(os.path.join(d, "expected.txt")) as f:
+        for line in f:
+            line = line.split("#", 1)[0].strip()
+            if not line:
+                continue
+            kind, rest = line.split(None, 1)
+            if kind == "header":
+                header = rest
+            else:
+                expected[kind].append([float(v) for v in rest.split(",")])
+    print(f"\n[f] Feature encoding ({tag(binary)})")
+    ok = "input_dim=9 categorical=2 continuous=3 classes=2" in p.stderr
+    print(f"    stderr: {next(l for l in p.stderr.splitlines() if 'encoding:' in l)}")
+    for part in ("train", "test"):
+        h, rows = read_encoded(f"{prefix}.{part}.csv")
+        worst = max(abs(a - b) for r, e in zip(rows, expected[part]) for a, b in zip(r, e)) if rows else 1
+        good = h == header and len(rows) == len(expected[part]) and worst < 1e-6
+        ok = ok and good
+        print(f"    {part}: header {'ok' if h == header else 'MISMATCH ' + h}, {len(rows)} rows, "
+              f"max |mine - expected| = {worst:.1e}  {'ok' if good else 'MISMATCH'}")
+    # Without --categorical, the 0/1 flag column is inferred as continuous.
+    p2 = run(binary, ["train", "--train", f"{d}/train.csv", "--test", f"{d}/test.csv", "--epochs", "0", "--log-every", "0"])
+    ok2 = "input_dim=8 categorical=1 continuous=4" in p2.stderr
+    print(f"    without --categorical flag: {'input_dim=8, 1 categorical, 4 continuous: ok' if ok2 else 'MISMATCH'}")
+    # With --val-frac the encoder is fitted on the training part only: the dumped training
+    # rows then have mean exactly 0 and population std 1, the validation rows do not.
+    vp = os.path.join(OUT, f"encval_{tag(binary)}")
+    run(binary, ["train", "--train", f"{DATA}/linsep_train.csv", "--test", f"{DATA}/linsep_test.csv", "--val-frac", "0.3",
+                 "--epochs", "0", "--dump-encoded", vp, "--log-every", "0"])
+    ok3 = True
+    for part in ("train", "val"):
+        _, rows = read_encoded(f"{vp}.{part}.csv")
+        cols = list(zip(*rows))[:2]
+        means = [sum(c) / len(c) for c in cols]
+        sds = [(sum((x - m) ** 2 for x in c) / len(c)) ** 0.5 for c, m in zip(cols, means)]
+        print(f"    --val-frac 0.3, {part:<5} rows {len(rows):>3}: column means {means[0]:+.2e} {means[1]:+.2e}, "
+              f"stds {sds[0]:.6f} {sds[1]:.6f}")
+        if part == "train":
+            ok3 = all(abs(m) < 1e-6 for m in means) and all(abs(s - 1) < 1e-6 for s in sds)
+        else:
+            ok3 = ok3 and any(abs(m) > 1e-3 for m in means)
+    record("f encoder: one-hot/z-score/unseen/constant", binary, ok and ok2)
+    record("f encoder: fitted on train part, not val rows", binary, ok3)
+
+
+# ---------------------------------------------------------------------------
+# g. Folds and CLI errors
+# ---------------------------------------------------------------------------
+def test_folds_cli(binary):
+    print(f"\n[g] Folds and CLI errors ({tag(binary)})")
+    data = f"{DATA}/linsep_train.csv"
+    folds = os.path.join(OUT, "linsep.folds.csv")
+    n = sum(1 for _ in open(data)) - 1
+    with open(folds, "w") as f:
+        f.write("row_index,fold\n" + "".join(f"{i},{i % 5}\n" for i in range(n)))
+    # Fold 2 as test: dump the encoded rows with --scale none and check they are exactly
+    # rows i % 5 == 2 (test) and the rest (train), in file order.
+    prefix = os.path.join(OUT, f"folds_{tag(binary)}")
+    run(binary, ["train", "--train", data, "--folds", folds, "--fold", "2", "--epochs", "0", "--scale", "none",
+                 "--dump-encoded", prefix, "--log-every", "0"])
+    with open(data) as f:
+        raw = [[float(v) for v in ln.strip().split(",")] for ln in list(f)[1:]]
+    _, tr = read_encoded(prefix + ".train.csv")
+    _, te = read_encoded(prefix + ".test.csv")
+    want_te = [r for i, r in enumerate(raw) if i % 5 == 2]
+    want_tr = [r for i, r in enumerate(raw) if i % 5 != 2]
+    close = lambda A, B: len(A) == len(B) and all(abs(a - b) < 1e-6 for x, y in zip(A, B) for a, b in zip(x, y))
+    ok_f = close(tr, want_tr) and close(te, want_te)
+    print(f"    --folds/--fold 2 on linsep: train {len(tr)} rows, test {len(te)} rows, rows as expected: {ok_f}")
+    record("g folds: train = other folds, test = fold K", binary, ok_f)
+
+    checks = []
+    bad = os.path.join(OUT, "bad_folds.csv")
     with open(bad, "w") as f:
-        f.write("age,colour,class\n31,0.5,yes\n40,blue,no\n")
-    p = run(binary, ["train", "--train", bad, "--test", bad], expect_rc=2)
-    ok = "non-numeric value 'blue'" in p.stderr and ":3:" in p.stderr
-    print(f"\n[f] CLI ({tag(binary)}): non-numeric feature -> {p.stderr.strip()}")
-    p2 = run(binary, ["train", "--train", f"{DATA}/xor.csv", "--test", f"{DATA}/xor.csv", "--hidden", "0"], expect_rc=2)
-    ok2 = "--hidden" in p2.stderr
-    record("f CLI error messages", binary, ok and ok2)
+        f.write("row_index,fold\n0,0\n1,1\n")
+    checks.append(("folds file with wrong row count", ["--train", data, "--folds", bad, "--fold", "0"], "has 2 rows"))
+    checks.append(("--hidden 0", ["--train", data, "--test", data, "--hidden", "0"], "--hidden"))
+    checks.append(("unknown --categorical column", ["--train", data, "--test", data, "--categorical", "nope"], "nope"))
+    one = os.path.join(DATA, "textbook_9_1", "train.csv")
+    checks.append(("single class without --classes", ["--train", one, "--test", one], "--classes"))
+    ok = True
+    for label, args, needle in checks:
+        p = run(binary, ["train"] + args, expect_rc=2)
+        good = needle in p.stderr
+        ok = ok and good
+        print(f"    {label:<34} -> {p.stderr.strip()}")
+    record("g CLI error messages", binary, ok)
 
 
 def main():
@@ -264,7 +356,8 @@ def main():
         test_xor(b)
         test_small(b)
         test_numpy(b, args.python)
-        test_cli(b)
+        test_encoder(b)
+        test_folds_cli(b)
 
     print("\n================ RESULTS ================")
     for section, binary, ok, detail in results:

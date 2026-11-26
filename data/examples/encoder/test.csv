@@ -1,0 +1,4 @@
+color,weight,size,const,flag,class
+purple,20,2.5,7,1,yes
+red,?,0.0,5,0,no
+?,40,5.0,5,1,no

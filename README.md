@@ -1,26 +1,53 @@
 # fnn: a feedforward neural network classifier in C++17
 
 A multilayer feedforward network trained with backpropagation, written from scratch
-(the C++ code uses only the standard library). This first stage covers the core
-implementation and small validation examples.
+(the C++ code uses only the standard library). It covers the core implementation, small
+validation examples, a UCI benchmark data pipeline shared with the `dtree` project,
+feature encoding, and a first sanity run against scikit-learn's `MLPClassifier`.
 
 ## Build and test
 
 ```sh
 make          # builds ./fnn (-O2 -march=native), ./fnn_debug (ASan+UBSan), ./fnn_f64 (double)
 make test     # creates .venv with NumPy if missing, then runs the validation suite
-make data     # regenerates data/examples/*.csv (fixed seeds)
+make examples   # regenerates data/examples/*.csv (fixed seeds)
 ```
+
+## Benchmark data (UCI)
+
+```sh
+make data          # download into data/raw/, preprocess and split into data/processed/
+make verify-data   # sha256 of every data/processed/ file vs ~/dtree (DTREE=path to override)
+.venv/bin/python scripts/dataset_stats.py    # -> results/dataset_stats.csv
+.venv/bin/python scripts/sanity_run.py       # -> results/sanity.csv, results/sanity_logs/
+.venv/bin/python scripts/sanity_sklearn.py   # -> results/sanity_sklearn.csv
+```
+
+`scripts/download_data.sh`, `preprocess.py` and `make_splits.py` are copied unchanged
+from the dtree project. `requirements.txt` pins the same NumPy, pandas and scikit-learn
+versions, so the splits and folds come out byte-identical to dtree's. `make verify-data`
+checks this. Datasets: mushroom, chess (kr-vs-kp), connect4, adult and covertype, plus the
+stratified subsamples covertype_50k and covertype_200k. Each has a stratified 70/30 split
+(seed 42), except adult, which uses UCI's own adult.data/adult.test split. Each also has a
+stratified 5-fold file `<name>.folds.csv` (`row_index,fold` over the rows of
+`<name>.csv`). The rest of `data/processed/` (covertype_10k … covertype_581k) is written
+for dtree's scaling benchmark.
 
 ## Usage
 
 ```sh
 ./fnn train --train X.csv --test Y.csv [options]
+./fnn train --train D.csv --folds D.folds.csv --fold K [options]   # test on fold K, train on the others
 ./fnn_f64 gradcheck [--seed N]
 ```
 
 | option | meaning | default |
 |---|---|---|
+| `--categorical a,b` | force these attribute columns to be categorical | inferred |
+| `--scale zscore\|none` | standardize continuous columns with the training mean and std | `zscore` |
+| `--classes a,b,…` | class labels in index order (needed if a file holds only one class) | sorted labels |
+| `--folds F --fold K` | dtree-style folds file for `--train`: rows with fold K are the test set, the rest (file order) the training set; replaces `--test` | |
+| `--dump-encoded PREFIX` | write `PREFIX.{train,val,test}.csv`: encoded inputs (named `col` or `col=value`) and `class_id` | |
 | `--hidden 32,16` | hidden layer sizes (at least one) | `8` |
 | `--activation sigmoid\|tanh\|relu` | hidden activation | `sigmoid` |
 | `--output softmax\|sigmoid` | softmax + cross-entropy, or sigmoid units + squared error (Han/Kamber) | `softmax` |
@@ -38,19 +65,60 @@ make data     # regenerates data/examples/*.csv (fixed seeds)
 stdout ends with one line:
 
 ```
-SUMMARY test_acc=… macro_f1=… epochs=… params=… load_ms=… train_ms=… predict_ms=… peak_rss_kb=…
+SUMMARY train_acc=… test_acc=… macro_f1=… epochs=… params=… load_ms=… train_ms=… predict_ms=… peak_rss_kb=…
 ```
 
-`macro_f1` averages over the classes that occur in the true or predicted test labels.
-`peak_rss_kb` is `ru_maxrss` from `getrusage`.
+- `train_acc`: accuracy on the training rows (without the validation rows) with the final
+  weights.
+- `macro_f1`: test macro-F1, averaged over the classes that occur in the true or predicted
+  test labels.
+- `load_ms`: reading both CSVs, the folds file and the validation split, and fitting and
+  applying the encoding.
+- `train_ms`: all epochs, including the per-epoch validation pass that early stopping
+  needs. It excludes the whole-training-set evaluation done only for the `--log-every`
+  lines.
+- `predict_ms`: the forward pass over the test set.
+- `peak_rss_kb`: `VmHWM` from `/proc/self/status`. `getrusage`'s `ru_maxrss` is not used:
+  Linux carries it over from the parent across fork+exec, so a run started from a large
+  Python driver would report the driver's size. dtree found this out the hard way.
 
-### Input
+Before training, one line goes to stderr:
+`fnn: encoding: input_dim=… categorical=… continuous=… classes=… (train …, val …, test … rows)`.
 
-A CSV file with a header row. All columns except the last must be numeric; a non-numeric
-value stops the program with the file, line and column. The last column is the class label.
-If every label is a non-negative integer, it is used directly as the class index (so `1`
-stays class 1 even in a file that only contains class 1). Otherwise the labels are sorted
-and numbered 0..K-1. Train and test share one mapping.
+### Input and feature encoding
+
+The input is a CSV file with a header row, with the class label in the last column.
+Fields are whitespace-trimmed. Encoding (`src/data.cpp`, class `Encoder`) is fitted on the
+**training rows only** and applied unchanged to validation and test rows:
+
+1. **Choosing the rows.** Train and test come from `--train`/`--test`, or from
+   `--folds`/`--fold`. With `--val-frac F`, a seeded random fraction F of the training
+   rows becomes the validation set. **The validation rows are not used to fit the
+   encoder.** Types, categories, mean and std all come from the remaining training rows,
+   so the validation set is treated exactly like test data. A category that occurs only
+   in validation rows is therefore "unseen".
+2. **Type inference** (the same rule as dtree). An attribute is continuous if every
+   non-missing value (missing means `?` or empty) in the training rows parses fully as a
+   finite number. Otherwise it is categorical. `--categorical` forces columns to be
+   categorical. Under this rule covertype's 0/1 indicator columns are continuous, as in
+   dtree.
+3. **Categorical** columns are one-hot encoded with one input per category seen in
+   training, in sorted order. `?` is an ordinary category. A value never seen in training
+   becomes an all-zero block.
+4. **Continuous** columns become `(x − mean) / std`, using the training mean and the
+   population std (ddof 0). A constant column (std 0) uses std = 1, so it becomes 0 on
+   the training rows, as with sklearn's `StandardScaler`. A missing or non-numeric value
+   becomes 0, i.e. the training mean. `--scale none` passes values through unchanged; the
+   textbook, XOR and NumPy tests use it.
+5. **Inputs** are laid out in column order: one input per continuous column, k inputs
+   per categorical column.
+6. **Labels.** The distinct labels of all sets are sorted, numerically if all are
+   non-negative integers, and numbered 0..K−1; `--classes` overrides this. With two
+   classes and `--output sigmoid`, the second label is the positive class (target 1).
+   Columns of a separate test file are matched to the training columns by header name.
+
+`scripts/sanity_sklearn.py` rebuilds this encoding with sklearn's `OneHotEncoder` and
+`StandardScaler`. It matches `--dump-encoded` exactly on every benchmark dataset.
 
 With `--output sigmoid` and two classes the network has a single output unit with target
 0/1, predicting class 1 when O ≥ 0.5. Otherwise there is one output unit per class.
@@ -71,15 +139,41 @@ layer 1 2 1
 Values are written with 9 (float) or 17 (double) significant digits, so a dump and reload
 is exact.
 
+## Sanity run (`results/sanity.csv`, `results/sanity_sklearn.csv`)
+
+Every dataset's 70/30 split, with one configuration: 1 hidden layer of 64 ReLU units, softmax output,
+He init, lr 0.01, momentum 0.9, batch 32, at most 50 epochs, `--val-frac 0.1 --patience 5`, seed 1.
+Every dataset trained without changes to this configuration.
+The sklearn reference is `MLPClassifier` with the same architecture, activation, solver (`sgd`, classic momentum),
+lr, batch size, `max_iter` and early-stopping settings, `alpha=0`, on the identical encoding,
+single-threaded. It uses a different init (Glorot) and stops on validation *accuracy* rather than loss, so results
+are not expected to match exactly (see the docstring of `scripts/sanity_sklearn.py`).
+
+| dataset | fnn test acc | sklearn test acc | fnn macro-F1 | sklearn macro-F1 | fnn epochs | sklearn epochs | fnn train ms | sklearn fit ms | fnn peak RSS MB | sklearn peak RSS MB |
+|---|---|---|---|---|---|---|---|---|---|---|
+| mushroom | 100.00 | 99.71 | 1.0000 | 0.9971 | 50 | 9 | 1,197 | 149 | 9.7 | 169.8 |
+| chess | 98.85 | 96.98 | 0.9885 | 0.9697 | 35 | 16 | 213 | 99 | 6.4 | 158.7 |
+| connect4 | 83.41 | 83.15 | 0.6742 | 0.6333 | 30 | 24 | 6,733 | 3,304 | 50.8 | 310.9 |
+| adult | 85.50 | 85.71 | 0.7871 | 0.7918 | 14 | 8 | 1,820 | 760 | 31.2 | 243.0 |
+| covertype_50k | 78.87 | 77.55 | 0.6418 | 0.6443 | 41 | 29 | 3,289 | 2,615 | 28.3 | 220.8 |
+| covertype_200k | 81.05 | 80.50 | 0.7003 | 0.6883 | 29 | 28 | 9,375 | 10,218 | 98.0 | 484.6 |
+| covertype | 81.16 | 81.33 | 0.6935 | 0.7090 | 15 | 18 | 14,099 | 19,582 | 274.4 | 1040.0 |
+
+sklearn's peak RSS is the whole Python process, including the interpreter, NumPy/sklearn, and the pandas frames used for encoding.
+
 ## Code layout
 
 | file | contents |
 |---|---|
 | `src/matrix.h/.cpp` | every heavy operation as a plain function over flat row-major arrays: `matmul`, `matmul_a_bt`, `outer_product_accumulate`, `column_sum`, `add_bias`, `activation_forward/backward`, `softmax_rows`, `scaled_difference`, loss sums, `axpy`, `sgd_update`. `real` is `float`, or `double` with `-DFNN_DOUBLE`. |
 | `src/network.h/.cpp` | `Network`: layers, init, forward, backward, update, weight I/O. It only calls `mat::` functions on its buffers, so these can be swapped for GPU kernels later. |
-| `src/data.h/.cpp` | CSV loading, label encoding, validation split |
+| `src/data.h/.cpp` | CSV loading (each cell stored as a per-column dictionary id, 4 bytes per cell), folds files, the feature `Encoder`, label encoding |
 | `src/gradcheck.cpp` | finite-difference gradient check (`fnn gradcheck`) |
 | `src/main.cpp` | CLI, training loop, metrics, timing |
+| `scripts/download_data.sh`, `preprocess.py`, `make_splits.py` | UCI data pipeline, copied from dtree |
+| `scripts/verify_data.sh` | checksum comparison with dtree's `data/processed/` |
+| `scripts/dataset_stats.py` | `results/dataset_stats.csv` |
+| `scripts/sanity_run.py`, `sanity_sklearn.py` | sanity run of fnn and the sklearn `MLPClassifier` reference |
 | `scripts/make_datasets.py` | generates the XOR, linearly separable and 3-blob datasets (pure Python, fixed seeds) |
 | `scripts/reference_numpy.py` | independent NumPy implementation for the exact-match check |
 | `tests/run_tests.py` | the validation suite run by `make test` |
@@ -142,5 +236,13 @@ output as a failure.
   replays the same batch order (`--dump-epochs`) in float32 and compares all weights after
   each of 5 epochs (tolerance 1e-5). It covers three configurations: momentum + L2
   mini-batches, sigmoid-output case updating, and full-batch ReLU.
-* **f. CLI errors.** A non-numeric feature and an invalid `--hidden` value must each be
-  rejected with a clear message.
+* **f. Feature encoding.** `data/examples/encoder/` holds a tiny mixed CSV with
+  hand-computed expected values. It covers one-hot with `?` as a category, z-scores, a
+  missing continuous value, a test category unseen in training, a constant column, a
+  forced `--categorical` column, and a test file with its columns in a different order.
+  A second check confirms that with `--val-frac` the training rows have mean 0 and std 1
+  exactly, while the validation rows do not, i.e. the encoder ignores validation rows.
+* **g. Folds and CLI errors.** `--folds/--fold` must select exactly the other folds'
+  rows, in file order, as training and fold K as test. Bad input must give a clear
+  message: a folds file of the wrong length, `--hidden 0`, an unknown `--categorical`
+  column, and a single-class file without `--classes`.

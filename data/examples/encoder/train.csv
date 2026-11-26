@@ -1,0 +1,5 @@
+color,size,weight,const,flag,class
+red,1.0,10,5,1,yes
+blue,2.0,20,5,0,no
+?,3.0,?,5,1,yes
+green,4.0,30,5,0,no

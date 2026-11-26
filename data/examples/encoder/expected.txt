@@ -1,0 +1,17 @@
+# Expected encoding of train.csv / test.csv with --categorical flag (hand-computed).
+# color: categorical, training categories sorted: "?", blue, green, red ("?" is a category).
+#        test "purple" was never seen in training -> all-zero block.
+# size:  continuous, training mean 2.5, population std sqrt(1.25) = 1.118034.
+# weight: continuous, "?" is missing; mean of 10,20,30 = 20, std sqrt(200/3) = 8.164966;
+#        missing -> 0 (the training mean). test.csv lists weight before size (matched by name).
+# const: continuous, std 0 -> scale 1, so train values are 0 and the test value 7 -> 2.
+# flag:  0/1 but forced categorical: categories "0", "1".
+# class: labels sorted: no = 0, yes = 1.
+header color=?,color=blue,color=green,color=red,size,weight,const,flag=0,flag=1,class_id
+train 0,0,0,1,-1.341641,-1.224745,0,0,1,1
+train 0,1,0,0,-0.447214,0,0,1,0,0
+train 1,0,0,0,0.447214,0,0,0,1,1
+train 0,0,1,0,1.341641,1.224745,0,1,0,0
+test 0,0,0,0,0,0,2,0,1,1
+test 0,0,0,1,-2.236068,0,0,1,0,0
+test 1,0,0,0,2.236068,2.449490,0,0,1,0

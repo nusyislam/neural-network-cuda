@@ -4,8 +4,6 @@
 //   fnn gradcheck [--seed N] [--tol T]
 //
 // Run `fnn --help` for the option list.
-#include <sys/resource.h>
-
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -26,8 +24,15 @@ namespace {
 const char* USAGE =
     "usage:\n"
     "  fnn train --train X.csv --test Y.csv [options]\n"
+    "  fnn train --train D.csv --folds D.folds.csv --fold K [options]   (test on fold K, train on the rest)\n"
     "  fnn gradcheck [--seed N] [--tol T]\n"
     "\n"
+    "data:\n"
+    "  --categorical a,b       treat these attribute columns as categorical (default: inferred)\n"
+    "  --scale zscore|none     standardize continuous columns with training mean/std [zscore]\n"
+    "  --classes a,b,...       class labels in index order (default: sorted distinct labels)\n"
+    "  --folds FILE --fold K   dtree-style folds file (row_index,fold) for --train\n"
+    "  --dump-encoded PREFIX   write PREFIX.{train,val,test}.csv with the encoded inputs and class id\n"
     "network:\n"
     "  --hidden 32,16          hidden layer sizes (at least one)        [default 8]\n"
     "  --activation F          sigmoid | tanh | relu (hidden layers)   [sigmoid]\n"
@@ -56,7 +61,10 @@ const char* USAGE =
 }
 
 struct Options {
-    std::string train_path, test_path, load_weights, dump_weights, dump_epochs;
+    std::string train_path, test_path, load_weights, dump_weights, dump_epochs, folds_path, dump_encoded;
+    std::vector<std::string> categorical, classes;
+    bool standardize = true;
+    long fold = -1;
     std::vector<std::size_t> hidden = {8};
     Activation act = Activation::Sigmoid;
     OutputMode out = OutputMode::Softmax;
@@ -79,6 +87,18 @@ long to_long(const std::string& flag, const std::string& v) {
     long n = std::strtol(v.c_str(), &end, 10);
     if (v.empty() || end != v.c_str() + v.size() || n < 0) die("bad value '" + v + "' for " + flag + " (need a non-negative integer)");
     return n;
+}
+
+std::vector<std::string> split_list(const std::string& v) {
+    std::vector<std::string> out;
+    std::size_t p = 0;
+    while (p <= v.size()) {
+        std::size_t q = v.find(',', p);
+        if (q == std::string::npos) q = v.size();
+        if (q > p) out.push_back(v.substr(p, q - p));
+        p = q + 1;
+    }
+    return out;
 }
 
 Options parse(int argc, char** argv, int start) {
@@ -136,6 +156,16 @@ Options parse(int argc, char** argv, int start) {
         else if (a == "--dump-epochs") o.dump_epochs = v;
         else if (a == "--load-weights") o.load_weights = v;
         else if (a == "--tol") o.tol = to_double(a, v);
+        else if (a == "--categorical") o.categorical = split_list(v);
+        else if (a == "--classes") o.classes = split_list(v);
+        else if (a == "--folds") o.folds_path = v;
+        else if (a == "--fold") o.fold = to_long(a, v);
+        else if (a == "--dump-encoded") o.dump_encoded = v;
+        else if (a == "--scale") {
+            if (v == "zscore") o.standardize = true;
+            else if (v == "none") o.standardize = false;
+            else die("--scale must be zscore or none");
+        }
         else die("unknown option " + a + " (see --help)");
     }
     if (o.val_frac < 0 || o.val_frac >= 1) die("--val-frac must be in [0, 1)");
@@ -147,10 +177,18 @@ double ms_since(std::chrono::steady_clock::time_point t0) {
     return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
 }
 
+// Peak resident set size of this process: VmHWM from /proc/self/status. (Not
+// getrusage's ru_maxrss: Linux carries that over from the parent across
+// fork+exec, so a run started from a large Python driver reports the driver's size.)
 long peak_rss_kb() {
-    struct rusage ru;
-    getrusage(RUSAGE_SELF, &ru);
-    return ru.ru_maxrss;  // kilobytes on Linux
+    std::FILE* f = std::fopen("/proc/self/status", "r");
+    if (!f) return -1;
+    char line[256];
+    long kb = -1;
+    while (std::fgets(line, sizeof line, f))
+        if (std::sscanf(line, "VmHWM: %ld kB", &kb) == 1) break;
+    std::fclose(f);
+    return kb;
 }
 
 // Fisher-Yates shuffle with our own index draw, so the order is the same on every platform.
@@ -223,6 +261,18 @@ double macro_f1(const std::vector<int>& pred, const std::vector<int>& y, std::si
     return n ? sum / n : 0.0;
 }
 
+void dump_encoded(const std::string& path, const Encoder& enc, const Dataset& ds) {
+    FILE* f = std::fopen(path.c_str(), "w");
+    if (!f) die("cannot write '" + path + "'");
+    for (const std::string& name : enc.feature_names()) std::fprintf(f, "%s,", name.c_str());
+    std::fprintf(f, "class_id\n");
+    for (std::size_t r = 0; r < ds.n; ++r) {
+        for (std::size_t j = 0; j < ds.d; ++j) std::fprintf(f, "%.9g,", static_cast<double>(ds.X[r * ds.d + j]));
+        std::fprintf(f, "%d\n", ds.y[r]);
+    }
+    std::fclose(f);
+}
+
 void write_order(const std::string& path, const std::vector<std::size_t>& order) {
     FILE* f = std::fopen(path.c_str(), "w");
     if (!f) die("cannot write '" + path + "'");
@@ -231,29 +281,62 @@ void write_order(const std::string& path, const std::vector<std::size_t>& order)
 }
 
 int cmd_train(const Options& o) {
-    if (o.train_path.empty() || o.test_path.empty()) die("train needs --train and --test");
+    if (o.train_path.empty()) die("train needs --train");
+    const bool use_folds = !o.folds_path.empty();
+    if (use_folds == !o.test_path.empty()) die("give either --test or --folds/--fold");
+    if (use_folds != (o.fold >= 0)) die("--folds and --fold go together");
 
-    // ---- load ----
+    // ---- load and encode ----
+    // Rows are chosen first (folds, validation split); the encoding is then fitted
+    // on the training rows only and applied unchanged to validation and test rows.
     auto t_load = std::chrono::steady_clock::now();
-    Dataset train, test;
+    Dataset train, val, test;
+    Encoder enc;
+    std::vector<std::string> classes;
     try {
-        train = load_csv(o.train_path);
-        test = load_csv(o.test_path);
+        RawTable ttab = load_table(o.train_path);
+        RawTable te_tab;
+        std::vector<std::size_t> train_rows, test_rows;
+        if (use_folds) {
+            std::vector<int> fold = load_folds(o.folds_path, ttab.n);
+            for (std::size_t r = 0; r < ttab.n; ++r) (fold[r] == o.fold ? test_rows : train_rows).push_back(r);
+            if (test_rows.empty()) die("fold " + std::to_string(o.fold) + " has no rows in " + o.folds_path);
+            if (train_rows.empty()) die("no training rows outside fold " + std::to_string(o.fold));
+        } else {
+            for (std::size_t r = 0; r < ttab.n; ++r) train_rows.push_back(r);
+            te_tab = load_table(o.test_path);
+            for (std::size_t r = 0; r < te_tab.n; ++r) test_rows.push_back(r);
+        }
+        std::vector<std::size_t> val_rows;
+        if (o.val_frac > 0) {
+            // Random validation rows (seeded); the remaining training rows keep file order.
+            std::mt19937_64 split_rng(o.seed ^ 0x5bd1e995ULL);
+            std::vector<std::size_t> perm = train_rows;
+            shuffle(perm, split_rng);
+            std::size_t nv = std::min<std::size_t>(static_cast<std::size_t>(std::llround(o.val_frac * static_cast<double>(perm.size()))),
+                                                   perm.size() - 1);
+            if (nv == 0) die("--val-frac too small: validation set would be empty");
+            val_rows.assign(perm.begin(), perm.begin() + static_cast<std::ptrdiff_t>(nv));
+            std::sort(val_rows.begin(), val_rows.end());
+            std::vector<std::size_t> rest(perm.begin() + static_cast<std::ptrdiff_t>(nv), perm.end());
+            std::sort(rest.begin(), rest.end());
+            train_rows.swap(rest);
+        }
+        enc.fit(ttab, train_rows, o.categorical, o.standardize);
+        train = enc.transform(ttab, train_rows);
+        if (!val_rows.empty()) val = enc.transform(ttab, val_rows);
+        test = use_folds ? enc.transform(ttab, test_rows) : enc.transform(te_tab, test_rows);
+        classes = encode_labels({&train, &val, &test}, o.classes);
     } catch (const std::exception& e) {
         die(e.what());
     }
-    if (train.d != test.d) die("train has " + std::to_string(train.d) + " features but test has " + std::to_string(test.d));
-    std::vector<std::string> classes = encode_labels({&train, &test});
     const std::size_t K = classes.size();
-
-    Dataset val;
-    if (o.val_frac > 0) {
-        std::mt19937_64 split_rng(o.seed ^ 0x5bd1e995ULL);
-        std::vector<std::size_t> perm(train.n);
-        for (std::size_t i = 0; i < train.n; ++i) perm[i] = i;
-        shuffle(perm, split_rng);
-        val = split_off(train, perm, o.val_frac);
-        if (val.n == 0) die("--val-frac too small: validation set would be empty");
+    std::fprintf(stderr, "fnn: encoding: input_dim=%zu categorical=%zu continuous=%zu classes=%zu (train %zu, val %zu, test %zu rows)\n",
+                 enc.input_dim(), enc.n_categorical(), enc.n_continuous(), K, train.n, val.n, test.n);
+    if (!o.dump_encoded.empty()) {
+        dump_encoded(o.dump_encoded + ".train.csv", enc, train);
+        if (val.n) dump_encoded(o.dump_encoded + ".val.csv", enc, val);
+        dump_encoded(o.dump_encoded + ".test.csv", enc, test);
     }
     double load_ms = ms_since(t_load);
 
@@ -293,7 +376,8 @@ int cmd_train(const Options& o) {
 
     double best_val = INFINITY;
     long since_best = 0, epochs_run = 0;
-    std::vector<Layer> best_layers;
+    std::vector<std::pair<std::vector<real>, std::vector<real>>> best_W;  // weights/biases at the best val loss
+    double log_ms = 0;
     bool traced = false;
 
     auto t_train = std::chrono::steady_clock::now();
@@ -333,6 +417,8 @@ int cmd_train(const Options& o) {
         }
         if (o.log_every > 0 && (epoch % o.log_every == 0 || epoch == 1 || epoch == o.epochs)) {
             // Loss and accuracy on the whole training set with the weights at the end of this epoch.
+            // This evaluation is only for the log, so its time is excluded from train_ms.
+            auto t_log = std::chrono::steady_clock::now();
             double train_loss = 0;
             std::vector<int> tp = predict_all(net, train, l2, &train_loss);
             const double train_acc = accuracy(tp, train.y);
@@ -341,20 +427,26 @@ int cmd_train(const Options& o) {
                              train_acc, val_loss, val_acc);
             else
                 std::fprintf(stderr, "epoch %5ld  loss %.6f  train_acc %.4f\n", epoch, train_loss, train_acc);
+            log_ms += ms_since(t_log);
         }
         if (val.n) {
             if (val_loss < best_val) {
                 best_val = val_loss;
                 since_best = 0;
-                best_layers = net.layers();
+                best_W.clear();
+                for (const Layer& L : net.layers()) best_W.push_back({L.W, L.b});
             } else if (++since_best >= o.patience) {
                 std::fprintf(stderr, "early stop at epoch %ld (best val_loss %.6f, %ld epochs ago)\n", epoch, best_val, since_best);
                 break;
             }
         }
     }
-    if (val.n && !best_layers.empty()) net.layers() = best_layers;  // restore best weights
-    double train_ms = ms_since(t_train);
+    if (val.n && !best_W.empty())  // restore the weights with the lowest validation loss
+        for (std::size_t l = 0; l < net.layers().size(); ++l) {
+            net.layers()[l].W = best_W[l].first;
+            net.layers()[l].b = best_W[l].second;
+        }
+    double train_ms = ms_since(t_train) - log_ms;
 
     // ---- predict ----
     auto t_pred = std::chrono::steady_clock::now();
@@ -362,9 +454,11 @@ int cmd_train(const Options& o) {
     double predict_ms = ms_since(t_pred);
 
     if (!o.dump_weights.empty()) net.save_weights(o.dump_weights);
+    // Accuracy on the training rows (excluding validation rows), final weights; not timed.
+    const double train_acc = accuracy(predict_all(net, train, 0, nullptr), train.y);
 
-    std::printf("SUMMARY test_acc=%.6f macro_f1=%.6f epochs=%ld params=%zu load_ms=%.3f train_ms=%.3f predict_ms=%.3f peak_rss_kb=%ld\n",
-                accuracy(pred, test.y), macro_f1(pred, test.y, K), epochs_run, net.param_count(), load_ms, train_ms, predict_ms,
+    std::printf("SUMMARY train_acc=%.6f test_acc=%.6f macro_f1=%.6f epochs=%ld params=%zu load_ms=%.3f train_ms=%.3f predict_ms=%.3f peak_rss_kb=%ld\n",
+                train_acc, accuracy(pred, test.y), macro_f1(pred, test.y, K), epochs_run, net.param_count(), load_ms, train_ms, predict_ms,
                 peak_rss_kb());
     return 0;
 }

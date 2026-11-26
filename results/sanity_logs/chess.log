@@ -1,0 +1,38 @@
+fnn: encoding: input_dim=73 categorical=36 continuous=0 classes=2 (train 2013, val 224, test 959 rows)
+fnn: 2013 train rows (+224 validation), 959 test rows, 73 features, 2 classes, layers 73 64 2, 4866 parameters
+epoch     1  loss 0.370719  train_acc 0.8614  val_loss 0.393661  val_acc 0.8616
+epoch     2  loss 0.219958  train_acc 0.9280  val_loss 0.257404  val_acc 0.9107
+epoch     3  loss 0.187039  train_acc 0.9309  val_loss 0.225452  val_acc 0.9152
+epoch     4  loss 0.137252  train_acc 0.9617  val_loss 0.182782  val_acc 0.9464
+epoch     5  loss 0.124345  train_acc 0.9578  val_loss 0.140583  val_acc 0.9509
+epoch     6  loss 0.109034  train_acc 0.9637  val_loss 0.139893  val_acc 0.9509
+epoch     7  loss 0.102693  train_acc 0.9598  val_loss 0.123023  val_acc 0.9554
+epoch     8  loss 0.095140  train_acc 0.9682  val_loss 0.119652  val_acc 0.9554
+epoch     9  loss 0.110056  train_acc 0.9548  val_loss 0.109051  val_acc 0.9554
+epoch    10  loss 0.098869  train_acc 0.9717  val_loss 0.128701  val_acc 0.9643
+epoch    11  loss 0.086138  train_acc 0.9732  val_loss 0.109858  val_acc 0.9643
+epoch    12  loss 0.078354  train_acc 0.9727  val_loss 0.086655  val_acc 0.9777
+epoch    13  loss 0.089436  train_acc 0.9762  val_loss 0.129101  val_acc 0.9643
+epoch    14  loss 0.071146  train_acc 0.9776  val_loss 0.099066  val_acc 0.9643
+epoch    15  loss 0.066250  train_acc 0.9781  val_loss 0.091517  val_acc 0.9777
+epoch    16  loss 0.063237  train_acc 0.9796  val_loss 0.090185  val_acc 0.9821
+epoch    17  loss 0.058927  train_acc 0.9821  val_loss 0.080289  val_acc 0.9777
+epoch    18  loss 0.059578  train_acc 0.9806  val_loss 0.074217  val_acc 0.9732
+epoch    19  loss 0.057622  train_acc 0.9816  val_loss 0.079658  val_acc 0.9777
+epoch    20  loss 0.058445  train_acc 0.9762  val_loss 0.079731  val_acc 0.9688
+epoch    21  loss 0.048726  train_acc 0.9866  val_loss 0.077287  val_acc 0.9777
+epoch    22  loss 0.050140  train_acc 0.9846  val_loss 0.071513  val_acc 0.9821
+epoch    23  loss 0.044698  train_acc 0.9891  val_loss 0.073838  val_acc 0.9777
+epoch    24  loss 0.041859  train_acc 0.9876  val_loss 0.065415  val_acc 0.9821
+epoch    25  loss 0.043892  train_acc 0.9881  val_loss 0.065520  val_acc 0.9777
+epoch    26  loss 0.044962  train_acc 0.9881  val_loss 0.075905  val_acc 0.9821
+epoch    27  loss 0.039435  train_acc 0.9901  val_loss 0.063800  val_acc 0.9866
+epoch    28  loss 0.034631  train_acc 0.9935  val_loss 0.057726  val_acc 0.9866
+epoch    29  loss 0.038199  train_acc 0.9896  val_loss 0.056334  val_acc 0.9821
+epoch    30  loss 0.032861  train_acc 0.9921  val_loss 0.055102  val_acc 0.9866
+epoch    31  loss 0.037929  train_acc 0.9935  val_loss 0.059132  val_acc 0.9821
+epoch    32  loss 0.028535  train_acc 0.9940  val_loss 0.056067  val_acc 0.9866
+epoch    33  loss 0.031773  train_acc 0.9925  val_loss 0.058046  val_acc 0.9821
+epoch    34  loss 0.040845  train_acc 0.9896  val_loss 0.058808  val_acc 0.9777
+epoch    35  loss 0.031171  train_acc 0.9921  val_loss 0.063630  val_acc 0.9911
+early stop at epoch 35 (best val_loss 0.055102, 5 epochs ago)
