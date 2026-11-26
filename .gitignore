@@ -1,0 +1,7 @@
+fnn
+fnn_debug
+fnn_f64
+.venv/
+tests/out/
+__pycache__/
+*.o

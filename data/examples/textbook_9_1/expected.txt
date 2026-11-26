@@ -1,0 +1,24 @@
+# Expected values for one case update of the network in
+#   Han, Kamber & Pei, "Data Mining: Concepts and Techniques", 3rd ed.
+#   (Morgan Kaufmann, 2012), Example 9.1, Figure 9.5, Tables 9.1-9.4, pp. 404-405.
+# Training tuple X = (1, 0, 1), class label 1, learning rate l = 0.9,
+# initial weights in init_weights.txt (Table 9.1).
+#
+# name     expected  decimals  source
+O4         0.332     3         # Table 9.2, net input and output calculations
+O5         0.525     3         # Table 9.2
+O6         0.474     3         # Table 9.2
+Err6       0.1311    4         # Table 9.3, calculation of the error at each node
+Err5      -0.0065    4         # Table 9.3
+Err4      -0.0087    4         # Table 9.3
+w46       -0.261     3         # Table 9.4, calculations for weight and bias updating
+w56       -0.138     3         # Table 9.4
+w14        0.192     3         # Table 9.4
+w15       -0.306     3         # Table 9.4
+w24        0.4       3         # Table 9.4
+w25        0.1       3         # Table 9.4
+w34       -0.508     3         # Table 9.4
+w35        0.194     3         # Table 9.4
+theta6     0.218     3         # Table 9.4
+theta5     0.194     3         # Table 9.4
+theta4    -0.408     3         # Table 9.4
