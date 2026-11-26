@@ -8,9 +8,10 @@ feature encoding, and a first sanity run against scikit-learn's `MLPClassifier`.
 ## Build and test
 
 ```sh
-make          # builds ./fnn (-O2 -march=native), ./fnn_debug (ASan+UBSan), ./fnn_f64 (double)
+make          # builds ./fnn (-O3 -march=native), ./fnn_debug (ASan+UBSan), ./fnn_f64 (double, -O3)
 make test     # creates .venv with NumPy if missing, then runs the validation suite
 make examples   # regenerates data/examples/*.csv (fixed seeds)
+make verify-baseline   # trained weights byte-identical to the v0-baseline tag, plus before/after timing
 ```
 
 ## Benchmark data (UCI)
@@ -141,6 +142,9 @@ is exact.
 
 ## Sanity run (`results/sanity.csv`, `results/sanity_sklearn.csv`)
 
+Timings in this table are from `v0-baseline`; `results/sanity.csv` now holds the optimized
+build's, with identical accuracies (see Performance).
+
 Every dataset's 70/30 split, with one configuration: 1 hidden layer of 64 ReLU units, softmax output,
 He init, lr 0.01, momentum 0.9, batch 32, at most 50 epochs, `--val-frac 0.1 --patience 5`, seed 1.
 Every dataset trained without changes to this configuration.
@@ -161,6 +165,63 @@ are not expected to match exactly (see the docstring of `scripts/sanity_sklearn.
 
 sklearn's peak RSS is the whole Python process, including the interpreter, NumPy/sklearn, and the pandas frames used for encoding.
 
+## Performance (single-threaded CPU baseline)
+
+Profiled with gprof (`perf` is not available under this WSL2 kernel) on covertype_200k
+with the sanity configuration. At `v0-baseline`, 88% of the time went to three kernels:
+
+| function | self time |
+|---|---|
+| `mat::matmul` (forward pass) | 45.8% |
+| `mat::outer_product_accumulate` (weight gradients) | 36.5% |
+| `mat::matmul_a_bt` (backpropagating error terms) | 6.4% |
+| `mat::activation_backward` | 4.9% |
+| `mat::sgd_update` | 1.8% |
+
+The baseline loops were not vectorized at `-O2`, and the i-k-j `matmul` loaded and
+stored C at every reduction step, about 3 GMAC/s. The changes, all in `src/matrix.cpp`:
+
+- **Register blocking.** `matmul` and `outer_product_accumulate` share one kernel that
+  accumulates 4 × 16 output tiles in registers over the whole reduction.
+- **`matmul_a_bt`.** It transposes B into a reusable buffer, allocated once, then
+  accumulates 16-wide tiles.
+- **Activation derivatives.** These loops use `__restrict` so they vectorize.
+- **`-O3`.** It is another 1.6× over `-O2` on the new code, with identical results.
+
+Training is still single-threaded.
+
+| dataset | train_ms before | train_ms after | speedup | peak_rss_kb before | after |
+|---|---|---|---|---|---|
+| mushroom | 1,203 | 134 | 8.94× | 9,960 | 9,992 |
+| adult | 1,809 | 212 | 8.54× | 31,796 | 31,976 |
+| covertype_200k | 9,363 | 1,661 | 5.64× | 100,164 | 100,188 |
+
+Median of 3 alternating runs each (`results/before_after.csv`, `make verify-baseline`).
+On all seven sanity datasets, every SUMMARY field except timings is identical, as is every
+per-epoch log line. The speedups there range from 5.6× (covertype) to 8.9× (mushroom). They
+are larger for the one-hot datasets, whose wide first layer gains most from the blocked
+kernel. After the change, about 82% of training time is in the two GEMM kernels, at about
+18 GMAC/s.
+
+**Arithmetic contract (bit-identity).** Each matrix product kernel keeps the baseline's
+order of operations for every output element, so results are byte-identical. The baseline
+rounding, which the compiler chose for the simple loops at `-O2 -march=native`, is now
+written down and enforced:
+- `matmul` and `outer_product_accumulate` are a fused multiply-add chain over the reduction
+  index in ascending order, written with `std::fma`.
+- `matmul_a_bt` is a sum of separately rounded products, j ascending. Its functions are
+  compiled with `optimize("fp-contract=off")`.
+
+`scripts/verify_baseline.py` builds the `v0-baseline` tag from git. It then checks that
+the trained weights on mushroom and adult are byte-identical. The remaining element-wise
+kernels are unchanged.
+
+A CUDA port that should match the CPU results bit for bit must follow the same contract.
+nvcc fuses multiply-adds by default. `./fnn_debug` is built without `-march=native`, so it
+cannot use FMA where the release build contracts (e.g. `sgd_update`). Its weights
+therefore differ from `./fnn` in the last bits; this was already true at `v0-baseline`.
+Use `./fnn` for any identity comparison.
+
 ## Code layout
 
 | file | contents |
@@ -174,6 +235,7 @@ sklearn's peak RSS is the whole Python process, including the interpreter, NumPy
 | `scripts/verify_data.sh` | checksum comparison with dtree's `data/processed/` |
 | `scripts/dataset_stats.py` | `results/dataset_stats.csv` |
 | `scripts/sanity_run.py`, `sanity_sklearn.py` | sanity run of fnn and the sklearn `MLPClassifier` reference |
+| `scripts/verify_baseline.py` | byte-identity and before/after timing against the `v0-baseline` tag |
 | `scripts/make_datasets.py` | generates the XOR, linearly separable and 3-blob datasets (pure Python, fixed seeds) |
 | `scripts/reference_numpy.py` | independent NumPy implementation for the exact-match check |
 | `tests/run_tests.py` | the validation suite run by `make test` |

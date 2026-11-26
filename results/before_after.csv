@@ -1,0 +1,4 @@
+dataset,runs,train_ms_before,train_ms_after,peak_rss_kb_before,peak_rss_kb_after,speedup
+mushroom,3,1203.0,134.5,9960,9992,8.94
+adult,3,1808.7,211.7,31796,31976,8.54
+covertype_200k,3,9363.0,1661.3,100164,100188,5.64

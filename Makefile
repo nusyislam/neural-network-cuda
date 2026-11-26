@@ -5,11 +5,11 @@ HDRS     := $(wildcard src/*.h)
 PYTHON   := .venv/bin/python
 VENV_OK  := .venv/.installed
 
-FLAGS_fnn       := -O2 -march=native
-FLAGS_fnn_f64   := -O2 -march=native -DFNN_DOUBLE
+FLAGS_fnn       := -O3 -march=native
+FLAGS_fnn_f64   := -O3 -march=native -DFNN_DOUBLE
 FLAGS_fnn_debug := -g -O1 -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=undefined
 
-.PHONY: all clean test data examples venv verify-data
+.PHONY: all clean test data examples venv verify-data verify-baseline
 
 all: fnn fnn_debug fnn_f64
 
@@ -36,6 +36,10 @@ data: $(VENV_OK)
 DTREE ?= $(HOME)/dtree
 verify-data:
 	bash scripts/verify_data.sh $(DTREE)
+
+# Byte-identity of trained weights vs the v0-baseline tag, plus before/after timing.
+verify-baseline: fnn $(VENV_OK)
+	$(PYTHON) scripts/verify_baseline.py
 
 # Small validation datasets in data/examples/ (committed; fixed seeds).
 examples: $(VENV_OK)
