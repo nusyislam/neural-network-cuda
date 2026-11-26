@@ -330,6 +330,44 @@ picks up noise: this is the winner's curse, and the result is reported as measur
 adult winner always used all 100 epochs, so its validation loss was still improving
 slowly.
 
+### Part C: 5-fold CV and scaling (`results/bench_cv.csv`, `results/scaling.csv`)
+
+`scripts/run_bench.py cv` uses dtree's stratified folds (`<name>.folds.csv`): fold k is
+the test set and the other four folds are the training data. Each fold's validation
+split (10%, early stopping) comes out of its own training data, and the encoder is fitted
+on the remaining 90%. Configs are the sanity config and the Part B tuned config.
+covertype_50k and the full covertype use covertype_200k's tuned config, and mushroom
+uses sanity for both. Each fold runs with seed 1; the five folds supply the variation.
+
+| dataset | config | test acc % | macro-F1 | epochs | train s | peak RSS MB |
+|---|---|---|---|---|---|---|
+| mushroom | sanity = tuned | 100.00 ± 0.00 | 1.0000 | 50.0 | 0.15 | 9.6 |
+| chess | sanity | 98.97 ± 0.42 | 0.9897 | 45.6 | 0.04 | 6.7 |
+| chess | tuned | 98.18 ± 1.08 | 0.9818 | 12.0 | 0.24 | 9.9 |
+| connect4 | sanity | 83.48 ± 0.51 | 0.6543 | 28.0 | 1.18 | 50.7 |
+| connect4 | tuned | 83.97 ± 0.89 | 0.6785 | 33.0 | 22.36 | 52.0 |
+| adult | sanity | 85.72 ± 0.42 | 0.7922 | 14.4 | 0.26 | 31.3 |
+| adult | tuned | 85.81 ± 0.29 | 0.7925 | 100.0 | 5.68 | 31.3 |
+| covertype_50k | sanity | 77.64 ± 0.62 | 0.6260 | 28.8 | 0.46 | 28.1 |
+| covertype_50k | tuned | 86.15 ± 0.83 | 0.7719 | 52.6 | 8.73 | 28.1 |
+| covertype_200k | sanity | 80.82 ± 0.47 | 0.6810 | 28.0 | 1.87 | 97.8 |
+| covertype_200k | tuned | 92.08 ± 0.55 | 0.8614 | 44.2 | 37.51 | 97.9 |
+| covertype | sanity | 81.87 ± 0.36 | 0.7199 | 23.4 | 4.64 | 273.4 |
+| covertype | tuned | 95.07 ± 0.08 | 0.9134 | 54.2 | 132.50 | 273.4 |
+
+**Scaling** (`run_bench.py scaling`, median of 3 runs):
+- **Rows.** Training uses all rows of dtree's covertype scaling subsamples, 10k … 581k
+  (stratified, seed 42, shuffled order). The architecture is the sanity one, run for
+  exactly 10 epochs without a validation split or early stopping. Time per epoch is
+  linear in rows: 0.42–0.44 µs per row per epoch, 4.2 ms at 10k rows and 258 ms at 581k.
+- **Memory with rows.** Peak memory grows linearly, from 14.7 MB to 561 MB. The scaling
+  runs pass the same file as `--test`, so the data is loaded and encoded twice, about
+  1 KB per row in total.
+- **Parameters.** covertype_200k's 140k training rows, one hidden layer of 16 … 1024
+  units, 5 epochs. Time is linear in the parameter count, from 20 ms/epoch at 1k
+  parameters to 931 ms at 63k, while peak memory stays flat at 98.5 MB. The weights are
+  a few hundred KB at most, so memory is dominated by the data.
+
 ## Code layout
 
 | file | contents |
@@ -347,6 +385,7 @@ slowly.
 | `scripts/explib.py` | shared experiment helpers: resumable CSVs, fnn runner, base config |
 | `scripts/run_sweeps.py` | Part A sweeps, learning curves, `summary` |
 | `scripts/run_tuning.py` | Part B grid + 3-seed confirmation |
+| `scripts/run_bench.py` | Part C: 5-fold CV and scaling |
 | `scripts/make_datasets.py` | generates the XOR, linearly separable and 3-blob datasets (pure Python, fixed seeds) |
 | `scripts/reference_numpy.py` | independent NumPy implementation for the exact-match check |
 | `tests/run_tests.py` | the validation suite run by `make test` |
