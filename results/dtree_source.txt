@@ -1,0 +1,4 @@
+Copied from /home/nusy/dtree on 2026-11-26 18:23:11 -0500 (not re-run).
+dtree HEAD: 34ebfb326d2d5f4cd877227daeaa592c94e018d0 (Add report.docx build (pandoc) next to the PDF)
+results/compare.csv -> results/dtree_compare.csv: last changed in commit adb52236f7b5b9db9c63318a68f85a45b5ee5b92 2026-11-13 03:51:01 -0500 Add depth-tuned dtree row to the classifier comparison; identical to that commit
+results/bench_cv.csv -> results/dtree_bench_cv.csv: last changed in commit a64bde88b323907779788bc82020f91433d339bd 2026-11-12 20:34:49 -0500 Add benchmark suite, classifier comparison and figures; identical to that commit

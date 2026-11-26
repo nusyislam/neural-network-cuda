@@ -71,7 +71,15 @@ def encode(name):
     from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
     read = lambda s: pd.read_csv(os.path.join(PROC, f"{name}.{s}.csv"), dtype=str, keep_default_na=False, na_filter=False)
-    tr, te = read("train"), read("test")
+    return encode_frames(read("train"), read("test"))
+
+
+def encode_frames(tr, te):
+    """fnn's encoding fitted on the string DataFrame `tr`, applied to `tr` and `te`."""
+    import numpy as np
+    import pandas as pd
+    from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
     blocks_tr, blocks_te, names = [], [], []
     for col in tr.columns[:-1]:
         vals = tr[col].str.strip()

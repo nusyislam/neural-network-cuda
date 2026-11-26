@@ -368,6 +368,42 @@ uses sanity for both. Each fold runs with seed 1; the five folds supply the vari
   parameters to 931 ms at 63k, while peak memory stays flat at 98.5 MB. The weights are
   a few hundred KB at most, so memory is dominated by the data.
 
+### Part D: classifier comparison (`results/comparison_table.md`, `.csv`)
+
+`scripts/compare_classifiers.py`:
+- **dtree results are copied, not re-run.** `~/dtree/results/compare.csv` and
+  `bench_cv.csv` (same folds, same machine) go to `results/dtree_compare.csv` and
+  `results/dtree_bench_cv.csv`. Their source commits (dtree `adb5223` and `a64bde8`, both
+  unmodified since) are recorded in `results/dtree_source.txt`.
+- **sklearn's `MLPClassifier`** uses each dataset's tuned architecture, activation, lr,
+  momentum (classic), batch size, max epochs and early stopping. The L2 term is converted
+  to sklearn's per-batch scaling (`alpha = l2 × batch`). The output layer is always
+  softmax, and the init is Glorot.
+- **`LogisticRegression`** is the "no hidden layer" model.
+- **Shared setup.** Both run on the same folds with fnn's encoding, fitted inside each
+  training fold. Each fit runs single-threaded in its own subprocess, with peak memory
+  from VmHWM and a 15-minute timeout. No run timed out (`results/compare_sklearn.csv`).
+
+The combined table has mean ± std over the 5 folds of accuracy, macro-F1, fit time,
+predict time and peak memory for fnn (sanity, tuned), dtree (best metric, and
+validation-tuned), sklearn MLP, LogisticRegression, naive Bayes, k-NN, random forest and
+sklearn's DecisionTree (gini). Caveats:
+- **dtree's "best metric"** is chosen on the test folds, which is slightly optimistic;
+  every other model is chosen without the test folds.
+- **sklearn's peak memory** is the whole Python process.
+
+Mean test accuracy %, 5-fold CV:
+
+| dataset | fnn sanity | fnn tuned | dtree best | dtree val-tuned | sk MLP | LogReg | NB | k-NN | RF | sk DT |
+|---|---|---|---|---|---|---|---|---|---|---|
+| mushroom | **100.00** | **100.00** | **100.00** | **100.00** | 99.86 | **100.00** | 95.27 | **100.00** | **100.00** | **100.00** |
+| chess | 98.97 | 98.18 | 99.56 | 99.44 | 98.59 | 96.46 | 87.70 | 93.34 | 99.22 | **99.59** |
+| connect4 | 83.48 | 83.97 | 78.16 | 78.03 | **84.17** | 75.71 | 72.15 | 72.94 | 83.00 | 76.25 |
+| adult | 85.72 | 85.81 | 81.68 | **85.98** | 85.69 | 85.23 | 82.71 | 83.48 | 85.40 | 81.43 |
+| covertype_50k | 77.64 | 86.15 | 82.60 | 82.14 | 86.85 | 72.47 | 65.72 | 83.17 | **87.59** | 82.11 |
+| covertype_200k | 80.82 | 92.08 | 90.36 | 90.35 | 92.71 | 72.33 | 65.44 | 89.24 | **92.77** | 89.84 |
+| covertype | 81.87 | 95.07 | 94.36 | 94.35 | 95.25 | 72.47 | 65.44 | 92.89 | **95.53** | 93.87 |
+
 ## Code layout
 
 | file | contents |
@@ -386,6 +422,7 @@ uses sanity for both. Each fold runs with seed 1; the five folds supply the vari
 | `scripts/run_sweeps.py` | Part A sweeps, learning curves, `summary` |
 | `scripts/run_tuning.py` | Part B grid + 3-seed confirmation |
 | `scripts/run_bench.py` | Part C: 5-fold CV and scaling |
+| `scripts/compare_classifiers.py` | Part D: copy dtree results, sklearn MLP + LogisticRegression, combined table |
 | `scripts/make_datasets.py` | generates the XOR, linearly separable and 3-blob datasets (pure Python, fixed seeds) |
 | `scripts/reference_numpy.py` | independent NumPy implementation for the exact-match check |
 | `tests/run_tests.py` | the validation suite run by `make test` |

@@ -1,0 +1,71 @@
+dataset,fold,classifier,status,test_acc,macro_f1,fit_ms,predict_ms,peak_rss_kb,rss_after_load_kb,train_rows,epochs,config,wall_s
+mushroom,0,sk_mlp,ok,1.0,1.0,210.8,0.4,180180,176640,6499,11,activation=relu batch=32 epochs=50 hidden=64 init=he l2=0 lr=0.01 momentum=0.9 output=softmax patience=5 val-frac=0.1,0.8
+mushroom,1,sk_mlp,ok,1.0,1.0,210.7,0.4,179872,176344,6499,11,activation=relu batch=32 epochs=50 hidden=64 init=he l2=0 lr=0.01 momentum=0.9 output=softmax patience=5 val-frac=0.1,0.8
+mushroom,2,sk_mlp,ok,0.9987692307692307,0.99876749400054,206.4,0.4,180060,176516,6499,11,activation=relu batch=32 epochs=50 hidden=64 init=he l2=0 lr=0.01 momentum=0.9 output=softmax patience=5 val-frac=0.1,0.8
+mushroom,3,sk_mlp,ok,0.9981538461538462,0.9981511547602929,207.0,0.4,180384,176732,6499,11,activation=relu batch=32 epochs=50 hidden=64 init=he l2=0 lr=0.01 momentum=0.9 output=softmax patience=5 val-frac=0.1,0.8
+mushroom,4,sk_mlp,ok,0.9963054187192119,0.9962996718920889,152.8,0.4,179884,176632,6500,8,activation=relu batch=32 epochs=50 hidden=64 init=he l2=0 lr=0.01 momentum=0.9 output=softmax patience=5 val-frac=0.1,0.8
+mushroom,0,logreg,ok,1.0,1.0,10.2,0.3,180640,176928,6499,21,LogisticRegression(max_iter=1000),0.6
+mushroom,1,logreg,ok,1.0,1.0,8.8,0.2,180076,176592,6499,24,LogisticRegression(max_iter=1000),0.6
+mushroom,2,logreg,ok,1.0,1.0,7.9,0.2,180224,176676,6499,20,LogisticRegression(max_iter=1000),0.6
+mushroom,3,logreg,ok,1.0,1.0,8.8,0.2,179972,176460,6499,23,LogisticRegression(max_iter=1000),0.6
+mushroom,4,logreg,ok,1.0,1.0,8.7,0.2,180296,176664,6500,23,LogisticRegression(max_iter=1000),0.6
+chess,0,sk_mlp,ok,0.9875,0.9874852120181074,1022.7,0.4,167520,166504,2556,21,"activation=relu batch=8 epochs=100 hidden=128,128 init=he l2=0 lr=0.03 momentum=0.9 output=softmax patience=5 val-frac=0.1",1.6
+chess,1,sk_mlp,ok,0.9968701095461658,0.996863649749681,887.9,0.4,167252,166232,2557,19,"activation=relu batch=8 epochs=100 hidden=128,128 init=he l2=0 lr=0.03 momentum=0.9 output=softmax patience=5 val-frac=0.1",1.5
+chess,2,sk_mlp,ok,0.9765258215962441,0.9765110950461323,698.3,0.4,166984,165968,2557,15,"activation=relu batch=8 epochs=100 hidden=128,128 init=he l2=0 lr=0.03 momentum=0.9 output=softmax patience=5 val-frac=0.1",1.3
+chess,3,sk_mlp,ok,0.9890453834115805,0.9890105030403538,1037.2,0.4,167164,166148,2557,22,"activation=relu batch=8 epochs=100 hidden=128,128 init=he l2=0 lr=0.03 momentum=0.9 output=softmax patience=5 val-frac=0.1",1.7
+chess,4,sk_mlp,ok,0.9796557120500783,0.9796315684942759,671.9,0.4,167156,166204,2557,15,"activation=relu batch=8 epochs=100 hidden=128,128 init=he l2=0 lr=0.03 momentum=0.9 output=softmax patience=5 val-frac=0.1",1.3
+chess,0,logreg,ok,0.9625,0.9624280850064577,5.1,0.2,167644,166592,2556,29,LogisticRegression(max_iter=1000),0.6
+chess,1,logreg,ok,0.9671361502347418,0.9670635534250812,4.7,0.1,167436,166384,2557,32,LogisticRegression(max_iter=1000),0.6
+chess,2,logreg,ok,0.9640062597809077,0.9639554133097892,4.5,0.1,167444,166456,2557,32,LogisticRegression(max_iter=1000),0.6
+chess,3,logreg,ok,0.9593114241001565,0.9592586416604543,5.1,0.1,167548,166496,2557,36,LogisticRegression(max_iter=1000),0.6
+chess,4,logreg,ok,0.9702660406885759,0.9702240370819998,6.1,0.2,167380,166456,2557,43,LogisticRegression(max_iter=1000),0.6
+connect4,0,sk_mlp,ok,0.8435464772054471,0.6718970996345582,23415.8,36.7,362872,290168,54045,41,"activation=relu batch=128 epochs=100 hidden=256,256,256 init=he l2=1e-5 lr=0.003 momentum=0.9 output=softmax patience=5 val-frac=0.1",24.5
+connect4,1,sk_mlp,ok,0.8491711071640023,0.6680731271210214,24465.2,36.5,362160,289548,54045,43,"activation=relu batch=128 epochs=100 hidden=256,256,256 init=he l2=1e-5 lr=0.003 momentum=0.9 output=softmax patience=5 val-frac=0.1",25.5
+connect4,2,sk_mlp,ok,0.8496040263489009,0.6729535674567467,23369.1,35.6,362940,316036,54046,41,"activation=relu batch=128 epochs=100 hidden=256,256,256 init=he l2=1e-5 lr=0.003 momentum=0.9 output=softmax patience=5 val-frac=0.1",24.4
+connect4,3,sk_mlp,ok,0.8337650803049367,0.6378666606739739,13616.8,35.4,362388,315720,54046,24,"activation=relu batch=128 epochs=100 hidden=256,256,256 init=he l2=1e-5 lr=0.003 momentum=0.9 output=softmax patience=5 val-frac=0.1",14.6
+connect4,4,sk_mlp,ok,0.8322107912071646,0.6378553486019204,14785.6,36.8,363248,316776,54046,26,"activation=relu batch=128 epochs=100 hidden=256,256,256 init=he l2=1e-5 lr=0.003 momentum=0.9 output=softmax patience=5 val-frac=0.1",15.8
+connect4,0,logreg,ok,0.7545885139135583,0.5007207085212823,1584.0,1.4,363324,290696,54045,227,LogisticRegression(max_iter=1000),2.6
+connect4,1,logreg,ok,0.7593250444049734,0.5030037295758839,1648.0,1.2,362844,290268,54045,238,LogisticRegression(max_iter=1000),2.7
+connect4,2,logreg,ok,0.7598993412774776,0.5041893943142317,1535.6,1.3,361628,315104,54046,222,LogisticRegression(max_iter=1000),2.5
+connect4,3,logreg,ok,0.7556805565835245,0.4979586980308989,1580.1,1.4,362660,316220,54046,232,LogisticRegression(max_iter=1000),2.6
+connect4,4,logreg,ok,0.7559766116497668,0.49813527568518245,1672.0,1.2,362140,315888,54046,241,LogisticRegression(max_iter=1000),2.7
+adult,0,sk_mlp,ok,0.8551540587572934,0.7867798373468273,1431.4,5.6,270644,237572,39073,13,activation=relu batch=128 epochs=100 hidden=256 init=he l2=1e-4 lr=0.03 momentum=0.9 output=sigmoid patience=5 val-frac=0.1,2.3
+adult,1,sk_mlp,ok,0.8575084450813799,0.7823352586056214,1322.4,5.3,271824,230124,39073,12,activation=relu batch=128 epochs=100 hidden=256 init=he l2=1e-4 lr=0.03 momentum=0.9 output=sigmoid patience=5 val-frac=0.1,2.2
+adult,2,sk_mlp,ok,0.8591318591318591,0.797462043029503,1929.1,5.5,270540,229424,39074,18,activation=relu batch=128 epochs=100 hidden=256 init=he l2=1e-4 lr=0.03 momentum=0.9 output=sigmoid patience=5 val-frac=0.1,2.8
+adult,3,sk_mlp,ok,0.8627149877149877,0.797161804988896,3114.6,5.1,271688,229944,39074,30,activation=relu batch=128 epochs=100 hidden=256 init=he l2=1e-4 lr=0.03 momentum=0.9 output=sigmoid patience=5 val-frac=0.1,3.9
+adult,4,sk_mlp,ok,0.8500204750204751,0.7858517108112478,2611.5,5.6,271832,230084,39074,25,activation=relu batch=128 epochs=100 hidden=256 init=he l2=1e-4 lr=0.03 momentum=0.9 output=sigmoid patience=5 val-frac=0.1,3.5
+adult,0,logreg,ok,0.8485003582761798,0.7782305095103319,125.5,0.6,270516,237440,39073,76,LogisticRegression(max_iter=1000),1.0
+adult,1,logreg,ok,0.8538233186610708,0.783223948706703,108.1,0.5,271156,229752,39073,72,LogisticRegression(max_iter=1000),0.9
+adult,2,logreg,ok,0.8549344799344799,0.7877004267769829,114.4,0.6,271300,229864,39074,78,LogisticRegression(max_iter=1000),0.9
+adult,3,logreg,ok,0.8561629811629812,0.7914575746486331,107.3,0.6,271064,229504,39074,72,LogisticRegression(max_iter=1000),0.9
+adult,4,logreg,ok,0.8478705978705978,0.7740211351315267,106.2,0.6,271392,229952,39074,69,LogisticRegression(max_iter=1000),0.9
+covertype_50k,0,sk_mlp,ok,0.8691,0.7798772467803936,8104.8,12.3,261400,247652,40000,59,"activation=tanh batch=128 epochs=100 hidden=128,128,128 init=xavier l2=0 lr=0.01 momentum=0.9 output=softmax patience=5 val-frac=0.1",10.0
+covertype_50k,1,sk_mlp,ok,0.8724,0.7972834067686608,8189.5,12.8,260384,248216,40000,60,"activation=tanh batch=128 epochs=100 hidden=128,128,128 init=xavier l2=0 lr=0.01 momentum=0.9 output=softmax patience=5 val-frac=0.1",10.1
+covertype_50k,2,sk_mlp,ok,0.8814,0.8059274494972372,11626.0,12.4,261304,249076,40000,85,"activation=tanh batch=128 epochs=100 hidden=128,128,128 init=xavier l2=0 lr=0.01 momentum=0.9 output=softmax patience=5 val-frac=0.1",13.6
+covertype_50k,3,sk_mlp,ok,0.8655,0.8035263869670431,7581.7,12.2,261100,248840,40000,55,"activation=tanh batch=128 epochs=100 hidden=128,128,128 init=xavier l2=0 lr=0.01 momentum=0.9 output=softmax patience=5 val-frac=0.1",9.5
+covertype_50k,4,sk_mlp,ok,0.8539,0.7468835364091141,5784.3,12.5,261140,249168,40000,42,"activation=tanh batch=128 epochs=100 hidden=128,128,128 init=xavier l2=0 lr=0.01 momentum=0.9 output=softmax patience=5 val-frac=0.1",7.7
+covertype_50k,0,logreg,ok,0.7271,0.5195106643531372,805.0,0.7,260536,248304,40000,192,LogisticRegression(max_iter=1000),2.7
+covertype_50k,1,logreg,ok,0.7205,0.5393153299264569,828.5,0.6,260464,248360,40000,192,LogisticRegression(max_iter=1000),2.7
+covertype_50k,2,logreg,ok,0.7227,0.5187960736976638,980.9,0.7,261260,249108,40000,233,LogisticRegression(max_iter=1000),2.9
+covertype_50k,3,logreg,ok,0.7218,0.5326332881893664,829.7,0.7,261456,249312,40000,202,LogisticRegression(max_iter=1000),2.7
+covertype_50k,4,logreg,ok,0.7315,0.5321462793015985,770.3,0.7,260564,248560,40000,186,LogisticRegression(max_iter=1000),2.7
+covertype_200k,0,sk_mlp,ok,0.925725,0.8703503643420415,28168.4,53.0,547912,496624,160000,51,"activation=tanh batch=128 epochs=100 hidden=128,128,128 init=xavier l2=0 lr=0.01 momentum=0.9 output=softmax patience=5 val-frac=0.1",33.9
+covertype_200k,1,sk_mlp,ok,0.9275,0.8739731243190683,36883.7,53.0,549576,497188,160000,67,"activation=tanh batch=128 epochs=100 hidden=128,128,128 init=xavier l2=0 lr=0.01 momentum=0.9 output=softmax patience=5 val-frac=0.1",42.7
+covertype_200k,2,sk_mlp,ok,0.93095,0.8812314384946284,35527.7,52.2,549264,496808,160000,64,"activation=tanh batch=128 epochs=100 hidden=128,128,128 init=xavier l2=0 lr=0.01 momentum=0.9 output=softmax patience=5 val-frac=0.1",41.3
+covertype_200k,3,sk_mlp,ok,0.928425,0.8794802208730763,31057.1,51.7,547448,495064,160000,56,"activation=tanh batch=128 epochs=100 hidden=128,128,128 init=xavier l2=0 lr=0.01 momentum=0.9 output=softmax patience=5 val-frac=0.1",36.8
+covertype_200k,4,sk_mlp,ok,0.923125,0.8663994516326297,28276.2,52.4,548308,496904,160000,51,"activation=tanh batch=128 epochs=100 hidden=128,128,128 init=xavier l2=0 lr=0.01 momentum=0.9 output=softmax patience=5 val-frac=0.1",34.1
+covertype_200k,0,logreg,ok,0.7219,0.5295898957793147,3644.4,2.3,548992,497756,160000,202,LogisticRegression(max_iter=1000),9.4
+covertype_200k,1,logreg,ok,0.72595,0.5477214059893278,3354.2,2.3,549476,496128,160000,188,LogisticRegression(max_iter=1000),9.1
+covertype_200k,2,logreg,ok,0.72265,0.5182695446655022,3452.2,2.2,548252,497900,160000,191,LogisticRegression(max_iter=1000),9.2
+covertype_200k,3,logreg,ok,0.722525,0.5329373932286201,3571.7,2.4,550204,497900,160000,203,LogisticRegression(max_iter=1000),9.3
+covertype_200k,4,logreg,ok,0.723625,0.5319397726024518,3340.6,2.2,548584,495000,160000,190,LogisticRegression(max_iter=1000),9.1
+covertype,0,sk_mlp,ok,0.9513954028725592,0.9194181341365122,86717.2,165.7,1051144,854128,464809,54,"activation=tanh batch=128 epochs=100 hidden=128,128,128 init=xavier l2=0 lr=0.01 momentum=0.9 output=softmax patience=5 val-frac=0.1",102.2
+covertype,1,sk_mlp,ok,0.9527034586026178,0.9212557844206656,101999.3,161.8,1054936,858456,464809,64,"activation=tanh batch=128 epochs=100 hidden=128,128,128 init=xavier l2=0 lr=0.01 momentum=0.9 output=softmax patience=5 val-frac=0.1",117.7
+covertype,2,sk_mlp,ok,0.9536238618956644,0.9178249908841521,113636.5,156.8,1046336,848168,464810,70,"activation=tanh batch=128 epochs=100 hidden=128,128,128 init=xavier l2=0 lr=0.01 momentum=0.9 output=softmax patience=5 val-frac=0.1",129.3
+covertype,3,sk_mlp,ok,0.9516101271923031,0.9160926334966464,88063.3,162.7,1049860,854352,464810,55,"activation=tanh batch=128 epochs=100 hidden=128,128,128 init=xavier l2=0 lr=0.01 momentum=0.9 output=softmax patience=5 val-frac=0.1",103.5
+covertype,4,sk_mlp,ok,0.953400113595291,0.9169423158768367,92657.3,157.1,1042240,844400,464810,58,"activation=tanh batch=128 epochs=100 hidden=128,128,128 init=xavier l2=0 lr=0.01 momentum=0.9 output=softmax patience=5 val-frac=0.1",108.2
+covertype,0,logreg,ok,0.7242928323709371,0.5281762928200342,9042.5,6.6,1054456,856812,464809,185,LogisticRegression(max_iter=1000),24.5
+covertype,1,logreg,ok,0.7255148318029655,0.5403102911846822,9073.1,7.4,1023140,825456,464809,187,LogisticRegression(max_iter=1000),24.5
+covertype,2,logreg,ok,0.7252542985490783,0.5322119943486779,10487.2,7.3,1044088,846764,464810,215,LogisticRegression(max_iter=1000),26.6
+covertype,3,logreg,ok,0.7233008037727405,0.5278793327613577,10455.9,7.2,1044128,847624,464810,216,LogisticRegression(max_iter=1000),26.0
+covertype,4,logreg,ok,0.7249530989139602,0.533726594459613,10755.6,7.6,1049680,852976,464810,221,LogisticRegression(max_iter=1000),26.2
