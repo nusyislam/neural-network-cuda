@@ -294,6 +294,42 @@ there is no slowdown. FTZ is *not* enabled in fnn, because it is not guaranteed
 bit-identical to `v0-baseline` in general. The batch-1/8 timings in the sweeps include
 this effect; it changes no accuracy.
 
+### Part B: tuned configurations (`results/tuning.csv`, `results/tuned_configs.csv`)
+
+`scripts/run_tuning.py` builds one grid per dataset from the Part A results, ranking
+values by mean **validation** accuracy:
+- **Searched:** the top-2 hidden widths × top-2 depths × top-2 learning rates × top-2
+  batch sizes, 16 configs, seed 1, at most 100 epochs.
+- **Fixed factors.** Activation (with its init), momentum, output and L2 take their best
+  value only if it beats the sanity value by ≥ 0.1 points of validation accuracy.
+  Smaller differences are noise; without this rule, for example, covertype would have
+  switched to squared-error output for a 0.02-point gain.
+- **Covertype extras.** covertype_200k also tries 2×128 and 3×128 for up to 200 epochs
+  and 2×256 for up to 100, at the top-2 learning rates (patience 10).
+- **Covertype cost cap.** The covertype winner is reused for 5-fold CV on the full 581k
+  rows (Part C) and in sklearn (Part D). Every covertype candidate therefore needs
+  params × max epochs ≤ 8.4M (2×256 at 100 epochs). This **cut 3×256 entirely and 2×256
+  beyond 100 epochs**: a 3×256/200-epoch winner would have taken ~2.75 h for the fnn
+  full-covertype CV alone. Four grid points (3×256) were skipped.
+- **Winner and confirmation.** The best validation accuracy wins (ties go to fewer
+  parameters), and the winner is rerun with seeds 2 and 3.
+
+| dataset | tuned config (changes from sanity) | params | test % tuned (3 seeds) | test % sanity | Δ points |
+|---|---|---|---|---|---|
+| chess | batch=8, epochs=100, hidden=128,128, lr=0.03 | 26,242 | 98.12 ± 0.48 | 98.99 ± 0.24 | -0.87 |
+| connect4 | batch=128, epochs=100, hidden=256,256,256, l2=1e-5, lr=0.003 | 164,867 | 84.68 ± 0.18 | 83.51 ± 0.34 | +1.17 |
+| adult | batch=128, epochs=100, hidden=256, l2=1e-4, lr=0.03, output=sigmoid | 28,161 | 85.75 ± 0.18 | 85.74 ± 0.20 | +0.01 |
+| covertype_200k | activation=tanh, batch=128, epochs=100, hidden=128,128,128, init=xavier | 40,967 | 92.22 ± 0.11 | 80.91 ± 0.14 | +11.31 |
+| mushroom | (sanity config) | 7,682 | – | 100.00 | – |
+
+Covertype gains the most, +11.3 points, from depth plus tanh. **Chess got worse
+(−0.87 points).** Its grid winner had a perfect 100% validation accuracy on seed 1's
+224-row validation split, a lucky draw. Over three seeds, its validation accuracy
+(98.81%) equals the sanity config's. With a validation set this small, the selection
+picks up noise: this is the winner's curse, and the result is reported as measured. The
+adult winner always used all 100 epochs, so its validation loss was still improving
+slowly.
+
 ## Code layout
 
 | file | contents |
@@ -310,6 +346,7 @@ this effect; it changes no accuracy.
 | `scripts/verify_baseline.py` | byte-identity and before/after timing against the `v0-baseline` tag |
 | `scripts/explib.py` | shared experiment helpers: resumable CSVs, fnn runner, base config |
 | `scripts/run_sweeps.py` | Part A sweeps, learning curves, `summary` |
+| `scripts/run_tuning.py` | Part B grid + 3-seed confirmation |
 | `scripts/make_datasets.py` | generates the XOR, linearly separable and 3-blob datasets (pure Python, fixed seeds) |
 | `scripts/reference_numpy.py` | independent NumPy implementation for the exact-match check |
 | `tests/run_tests.py` | the validation suite run by `make test` |

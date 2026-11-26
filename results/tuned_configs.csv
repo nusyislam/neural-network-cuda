@@ -1,0 +1,6 @@
+dataset,config,val_acc_mean,test_acc_mean,test_acc_std,macro_f1_mean,epochs_mean,params,train_ms_mean,sanity_test_acc_mean,sanity_test_acc_std,improvement_points
+chess,"activation=relu batch=8 epochs=100 hidden=128,128 init=he l2=0 lr=0.03 momentum=0.9 output=softmax patience=5 val-frac=0.1",0.988095,0.98123,0.004779,0.981203,15.0,26242,268.4,0.98992,0.002408,-0.87
+connect4,"activation=relu batch=128 epochs=100 hidden=256,256,256 init=he l2=1e-5 lr=0.003 momentum=0.9 output=softmax patience=5 val-frac=0.1",0.843871,0.846753,0.001838,0.690748,38.3,164867,21779.7,0.83506,0.003414,1.17
+adult,activation=relu batch=128 epochs=100 hidden=256 init=he l2=1e-4 lr=0.03 momentum=0.9 output=sigmoid patience=5 val-frac=0.1,0.855139,0.857482,0.001804,0.792548,100.0,28161,5054.5,0.8574,0.002041,0.01
+covertype_200k,"activation=tanh batch=128 epochs=100 hidden=128,128,128 init=xavier l2=0 lr=0.01 momentum=0.9 output=softmax patience=5 val-frac=0.1",0.924405,0.922233,0.001106,0.871031,56.7,40967,33543.1,0.809095,0.001425,11.31
+mushroom,activation=relu batch=32 epochs=50 hidden=64 init=he l2=0 lr=0.01 momentum=0.9 output=softmax patience=5 val-frac=0.1,,,,,,,,,,0.0
