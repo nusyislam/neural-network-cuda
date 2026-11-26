@@ -43,7 +43,7 @@ def run(binary, args, expect_rc=0):
 def summary(stdout):
     m = re.search(r"^SUMMARY (.*)$", stdout, re.M)
     assert m, "no SUMMARY line"
-    return {k: float(v) for k, v in (kv.split("=") for kv in m.group(1).split())}
+    return {k: (float("nan") if v == "NA" else float(v)) for k, v in (kv.split("=") for kv in m.group(1).split())}
 
 
 def record(section, binary, ok, detail=""):

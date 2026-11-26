@@ -57,7 +57,7 @@ for dtree's scaling benchmark.
 | `--lr`, `--epochs` | learning rate, maximum epochs (`0` = no training) | `0.1`, `100` |
 | `--batch N` | mini-batch size; `1` = case updating, `0` (or ≥ n) = epoch updating | `1` |
 | `--momentum M`, `--l2 L` | momentum; L2 penalty `(L/2)·Σw²` on weights (not biases) | `0`, `0` |
-| `--val-frac F`, `--patience N` | hold out F of the training rows; stop after N epochs without a lower validation loss and restore the best weights | `0`, `10` |
+| `--val-frac F`, `--patience N` | hold out F of the training rows; stop after N epochs without a lower validation loss and restore the best weights (`--patience 0`: never stop early, keep the last weights); a run whose validation loss turns NaN/inf or exceeds 10× its pre-training value stops as diverged | `0`, `10` |
 | `--log-every N` | log loss and train accuracy (whole training set, end of epoch) to stderr every N epochs | `1` |
 | `--load-weights F`, `--dump-weights F` | start from / write a weight file (`-` = stdout) | |
 | `--dump-epochs PREFIX` | write `PREFIX.epoch<E>.weights` (E = 0 is the start) and `PREFIX.epoch<E>.order` (row order used in epoch E) | |
@@ -66,7 +66,7 @@ for dtree's scaling benchmark.
 stdout ends with one line:
 
 ```
-SUMMARY train_acc=… test_acc=… macro_f1=… epochs=… params=… load_ms=… train_ms=… predict_ms=… peak_rss_kb=…
+SUMMARY train_acc=… val_acc=… val_loss=… test_acc=… macro_f1=… epochs=… diverged=0|1 params=… load_ms=… train_ms=… predict_ms=… peak_rss_kb=…
 ```
 
 - `train_acc`: accuracy on the training rows (without the validation rows) with the final
@@ -222,6 +222,78 @@ cannot use FMA where the release build contracts (e.g. `sgd_update`). Its weight
 therefore differ from `./fnn` in the last bits; this was already true at `v0-baseline`.
 Use `./fnn` for any identity comparison.
 
+## Experiments
+
+```sh
+make sweeps    # Part A (run_sweeps.py: sweeps, learning curves) + Part B (run_tuning.py)
+make bench     # Part C (run_bench.py: 5-fold CV, scaling)
+make compare   # Part D (compare_classifiers.py: sklearn MLP + LogisticRegression, combined table)
+make plots     # Part E (plot.py -> results/figures/)
+```
+
+**Rules for every experiment.**
+- **No model selection on the test set.** Each run holds out a random 10% of its
+  training data as the validation set (`--val-frac 0.1`, early stopping). Configurations
+  are compared and chosen only by validation accuracy. Test accuracy is reported for the
+  chosen configurations but never used to choose.
+- **Three seeds** (1, 2, 3) per configuration, reported as mean ± std, unless stated
+  otherwise.
+- **Serial and single-threaded.** Every run is one fnn process. sklearn runs with all
+  BLAS/OpenMP pools at 1 thread.
+- **Resumable.** Each script appends one CSV row per run as soon as it finishes
+  (`scripts/explib.py`, `ResumableCSV`), and a restart skips rows already present.
+- **Divergence.** fnn stops a run whose validation loss becomes NaN/inf or exceeds 10× its
+  value before training. Such runs are reported (`diverged=1` in SUMMARY, status
+  `diverged`) and are not dropped.
+
+### Part A: one-factor sweeps (`results/sweeps.csv`, `results/sweeps_summary.md`, `results/curves.csv`)
+
+The sweeps run on chess, connect4, adult and covertype_200k (70/30 splits). **Mushroom is
+skipped**: the sanity config already reaches 100% test accuracy, and nearly every variant
+does too, so it would add no information. Each sweep changes one factor of the sanity
+config (1×64 ReLU, softmax, He init, lr 0.01, momentum 0.9, batch 32, at most 50 epochs,
+patience 5):
+
+| factor | values |
+|---|---|
+| hidden units | 2 … 256 |
+| depth | 1–3 layers × 64 |
+| activation + init | relu+he, sigmoid+xavier, tanh+xavier, sigmoid+uniform (textbook) |
+| learning rate | 0.0003 … 0.3 |
+| batch size | 1, 8, 32, 128, 512, full |
+| momentum | 0, 0.5, 0.9 |
+| output + loss | softmax+CE, sigmoid+SE |
+| L2 | 0 … 1e-2 |
+
+A configuration shared by several factors (such as the base config) is run once per
+seed, and its row is reused (`reused_from`). Mean test accuracy per value is in
+`results/sweeps_summary.md`.
+
+- **Batch size and step size.** The loss is *averaged* over each mini-batch. A fixed lr
+  therefore means the same step size per update, and the number of updates per epoch is
+  n / batch. With batch 1 an epoch makes n small steps; a full batch makes one step per
+  epoch, so 50 epochs are only 50 updates. The batch sweep confounds batch size with this
+  effective learning rate per epoch.
+- **No epoch cap was needed for batch 1.** On covertype_200k it costs ~0.3 s/epoch, and
+  all three seeds diverged in epoch 1 anyway.
+- **Diverged runs:** covertype_200k with lr 0.3 (3/3 seeds) and with batch 1 (3/3).
+- **Collapsed runs.** Connect4 at lr 0.3 and at batch 1 did not diverge but collapsed.
+  The loss stayed finite, and every seed predicts the majority class, giving exactly
+  65.83% test accuracy, the majority baseline.
+- **Learning curves** (`results/curves.csv`) use the sanity config with early stopping
+  off (`--patience 0`), 100 epochs, seed 1, logging train/validation loss and accuracy
+  after every epoch.
+
+**Denormal slowdown (found while estimating the runtime).** With momentum and batch 1 on
+the one-hot datasets, an epoch is ~9× slower than it should be. Most weights get a zero
+gradient on any single example, so their velocity `v ← 0.9 v` decays into the subnormal
+range, where x86 arithmetic is very slow. Setting flush-to-zero/denormals-are-zero
+(FTZ/DAZ, via an `LD_PRELOAD` shim) made connect4 9.2× and adult 8.6× faster for
+batch 1 + momentum 0.9, with **byte-identical weights** on those runs. Without momentum
+there is no slowdown. FTZ is *not* enabled in fnn, because it is not guaranteed
+bit-identical to `v0-baseline` in general. The batch-1/8 timings in the sweeps include
+this effect; it changes no accuracy.
+
 ## Code layout
 
 | file | contents |
@@ -236,6 +308,8 @@ Use `./fnn` for any identity comparison.
 | `scripts/dataset_stats.py` | `results/dataset_stats.csv` |
 | `scripts/sanity_run.py`, `sanity_sklearn.py` | sanity run of fnn and the sklearn `MLPClassifier` reference |
 | `scripts/verify_baseline.py` | byte-identity and before/after timing against the `v0-baseline` tag |
+| `scripts/explib.py` | shared experiment helpers: resumable CSVs, fnn runner, base config |
+| `scripts/run_sweeps.py` | Part A sweeps, learning curves, `summary` |
 | `scripts/make_datasets.py` | generates the XOR, linearly separable and 3-blob datasets (pure Python, fixed seeds) |
 | `scripts/reference_numpy.py` | independent NumPy implementation for the exact-match check |
 | `tests/run_tests.py` | the validation suite run by `make test` |

@@ -47,7 +47,8 @@ const char* USAGE =
     "  --momentum M            momentum coefficient                     [0]\n"
     "  --l2 L                  L2 penalty (l2/2)*sum w^2 on weights     [0]\n"
     "  --val-frac F            hold out fraction F of training data for early stopping [0]\n"
-    "  --patience N            epochs without val-loss improvement before stopping [10]\n"
+    "  --patience N            epochs without val-loss improvement before stopping; 0 = never stop\n"
+    "                          early and keep the last weights [10]\n"
     "output:\n"
     "  --log-every N           print epoch loss/accuracy to stderr every N epochs (0 = never) [1]\n"
     "  --dump-weights FILE     write final weights ('-' = stdout)\n"
@@ -378,7 +379,10 @@ int cmd_train(const Options& o) {
     long since_best = 0, epochs_run = 0;
     std::vector<std::pair<std::vector<real>, std::vector<real>>> best_W;  // weights/biases at the best val loss
     double log_ms = 0;
-    bool traced = false;
+    bool traced = false, diverged = false;
+    // Validation loss before training: the reference for divergence detection (not timed).
+    double val_loss0 = NAN;
+    if (val.n) predict_all(net, val, l2, &val_loss0);
 
     auto t_train = std::chrono::steady_clock::now();
     for (long epoch = 1; epoch <= o.epochs; ++epoch) {
@@ -429,7 +433,13 @@ int cmd_train(const Options& o) {
                 std::fprintf(stderr, "epoch %5ld  loss %.6f  train_acc %.4f\n", epoch, train_loss, train_acc);
             log_ms += ms_since(t_log);
         }
-        if (val.n) {
+        // Divergence: validation loss NaN/inf or more than 10x its value before training.
+        if (val.n && (!std::isfinite(val_loss) || val_loss > 10 * val_loss0)) {
+            std::fprintf(stderr, "diverged at epoch %ld (val_loss %g, before training %g)\n", epoch, val_loss, val_loss0);
+            diverged = true;
+            break;
+        }
+        if (val.n && o.patience > 0) {
             if (val_loss < best_val) {
                 best_val = val_loss;
                 since_best = 0;
@@ -441,7 +451,7 @@ int cmd_train(const Options& o) {
             }
         }
     }
-    if (val.n && !best_W.empty())  // restore the weights with the lowest validation loss
+    if (val.n && o.patience > 0 && !best_W.empty())  // restore the weights with the lowest validation loss
         for (std::size_t l = 0; l < net.layers().size(); ++l) {
             net.layers()[l].W = best_W[l].first;
             net.layers()[l].b = best_W[l].second;
@@ -456,9 +466,16 @@ int cmd_train(const Options& o) {
     if (!o.dump_weights.empty()) net.save_weights(o.dump_weights);
     // Accuracy on the training rows (excluding validation rows), final weights; not timed.
     const double train_acc = accuracy(predict_all(net, train, 0, nullptr), train.y);
+    // Validation accuracy/loss of the final (restored) weights, for model selection; not timed.
+    char val_buf[96] = "val_acc=NA val_loss=NA";
+    if (val.n) {
+        double vl = 0;
+        std::vector<int> vp = predict_all(net, val, l2, &vl);
+        std::snprintf(val_buf, sizeof val_buf, "val_acc=%.6f val_loss=%.6f", accuracy(vp, val.y), vl);
+    }
 
-    std::printf("SUMMARY train_acc=%.6f test_acc=%.6f macro_f1=%.6f epochs=%ld params=%zu load_ms=%.3f train_ms=%.3f predict_ms=%.3f peak_rss_kb=%ld\n",
-                train_acc, accuracy(pred, test.y), macro_f1(pred, test.y, K), epochs_run, net.param_count(), load_ms, train_ms, predict_ms,
+    std::printf("SUMMARY train_acc=%.6f %s test_acc=%.6f macro_f1=%.6f epochs=%ld diverged=%d params=%zu load_ms=%.3f train_ms=%.3f predict_ms=%.3f peak_rss_kb=%ld\n",
+                train_acc, val_buf, accuracy(pred, test.y), macro_f1(pred, test.y, K), epochs_run, diverged ? 1 : 0, net.param_count(), load_ms, train_ms, predict_ms,
                 peak_rss_kb());
     return 0;
 }

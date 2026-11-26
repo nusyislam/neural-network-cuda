@@ -9,7 +9,7 @@ FLAGS_fnn       := -O3 -march=native
 FLAGS_fnn_f64   := -O3 -march=native -DFNN_DOUBLE
 FLAGS_fnn_debug := -g -O1 -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=undefined
 
-.PHONY: all clean test data examples venv verify-data verify-baseline
+.PHONY: all clean test data examples venv verify-data verify-baseline sweeps bench compare plots
 
 all: fnn fnn_debug fnn_f64
 
@@ -40,6 +40,20 @@ verify-data:
 # Byte-identity of trained weights vs the v0-baseline tag, plus before/after timing.
 verify-baseline: fnn $(VENV_OK)
 	$(PYTHON) scripts/verify_baseline.py
+
+# Experiments (all serial, single-threaded, resumable; see README "Experiments").
+sweeps: fnn $(VENV_OK)
+	$(PYTHON) scripts/run_sweeps.py
+	$(PYTHON) scripts/run_tuning.py
+
+bench: fnn $(VENV_OK)
+	$(PYTHON) scripts/run_bench.py
+
+compare: fnn $(VENV_OK)
+	$(PYTHON) scripts/compare_classifiers.py
+
+plots: $(VENV_OK)
+	$(PYTHON) scripts/plot.py
 
 # Small validation datasets in data/examples/ (committed; fixed seeds).
 examples: $(VENV_OK)

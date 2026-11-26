@@ -76,7 +76,7 @@ def main():
               f"(test_acc={sc['test_acc']} epochs={sc['epochs']})  {'PASS' if good else 'FAIL'}")
 
     rows = []
-    for name in a.timing.split(","):
+    for name in [n for n in a.timing.split(",") if n]:
         t = {"base": [], "cur": []}
         rss = {"base": [], "cur": []}
         for _ in range(a.runs):
