@@ -14,7 +14,7 @@ case "$WHAT" in pdf|docx|all) ;; *) echo "usage: $0 [docx|pdf|all]" >&2; exit 2 
 tmp=$(mktemp --suffix=.md)
 trap 'rm -f "$tmp"' EXIT
 # Drop the markdown title block (heading through the date line); the metadata supplies it.
-awk 'NR==1 && /^# /{skip=1} skip && /^November/ {skip=0; next} !skip' report.md \
+awk 'NR==1 && /^# /{skip=1} skip && /^(January|February|March|April|May|June|July|August|September|October|November|December) [0-9]/ {skip=0; next} !skip' report.md \
   | sed 's|^Every table and numeric claim is followed by an HTML comment naming the file it comes from\.|Every table and numeric claim in `report/report.md` is followed by an HTML comment naming the file it comes from; the comments are omitted here.|' \
   > "$tmp"
 
@@ -22,10 +22,10 @@ COMMON=(
   -f markdown-implicit_figures+pipe_tables+tex_math_dollars+lists_without_preceding_blankline
   --lua-filter pdf/filter.lua --resource-path=.:..
   --toc --toc-depth=2
-  -M title="Feedforward Neural Network Classifier: Project Report"
+  -M title="ESE 327 Project 3: Feedforward Neural Network Classifier"
   -M author="Nusy Islam"
   -M subtitle="ESE 327, Prof. Alex Doboli — Stony Brook University"
-  -M date="November 26, 2026"
+  -M date="December 10, 2026"
 )
 
 build_pdf() {

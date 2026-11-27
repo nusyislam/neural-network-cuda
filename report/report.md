@@ -1,9 +1,9 @@
-# Feedforward Neural Network Classifier: Project Report
+# ESE 327 Project 3: Feedforward Neural Network Classifier
 
 Nusy Islam  
 ESE 327, Prof. Alex Doboli  
 Stony Brook University  
-November 26, 2026
+December 10, 2026
 
 Every table and numeric claim is followed by an HTML comment naming the file it comes from. `report/evidence/` holds the outputs of the committed binaries and test scripts that the report quotes, and `report/evidence/derived.md` holds the aggregates (means over folds, medians over repetitions) computed from `results/*.csv` by `report/derive_numbers.py`. `report/make_evidence.sh` regenerates both.
 
