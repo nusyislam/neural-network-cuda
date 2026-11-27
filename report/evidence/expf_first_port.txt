@@ -1,0 +1,3 @@
+# report/expf_first_port.cpp
+first port (reduction unfused): inputs differing from libm expf: [0x1.04845ep+5] [-0x1.f8cbb2p+5]  total 2 of 4294967296
+final port (src/fmath.h)      : inputs differing from libm expf:  total 0 of 4294967296

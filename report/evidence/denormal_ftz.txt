@@ -1,0 +1,30 @@
+# batch 1, 1x64 relu, he, lr 0.01, 2 epochs, val-frac 0.1, seed 1; FTZ/DAZ via LD_PRELOAD=ftz.so
+# 3 alternating reps each; weights of the FTZ and normal runs compared byte for byte
+connect4 momentum=0.9 rep 1 normal test_acc=0.658279 train_ms=2185.275 
+connect4 momentum=0.9 rep 1 ftz    test_acc=0.658279 train_ms=235.265 
+connect4 momentum=0.9 rep 2 normal test_acc=0.658279 train_ms=2199.796 
+connect4 momentum=0.9 rep 2 ftz    test_acc=0.658279 train_ms=276.506 
+connect4 momentum=0.9 rep 3 normal test_acc=0.658279 train_ms=2188.823 
+connect4 momentum=0.9 rep 3 ftz    test_acc=0.658279 train_ms=250.679 
+connect4 momentum=0.9 weights normal vs ftz: byte-identical
+connect4 momentum=0 rep 1 normal test_acc=0.791987 train_ms=204.785 
+connect4 momentum=0 rep 1 ftz    test_acc=0.791987 train_ms=202.911 
+connect4 momentum=0 rep 2 normal test_acc=0.791987 train_ms=202.128 
+connect4 momentum=0 rep 2 ftz    test_acc=0.791987 train_ms=215.770 
+connect4 momentum=0 rep 3 normal test_acc=0.791987 train_ms=218.525 
+connect4 momentum=0 rep 3 ftz    test_acc=0.791987 train_ms=204.549 
+connect4 momentum=0 weights normal vs ftz: byte-identical
+adult momentum=0.9 rep 1 normal test_acc=0.799582 train_ms=1274.057 
+adult momentum=0.9 rep 1 ftz    test_acc=0.799582 train_ms=155.233 
+adult momentum=0.9 rep 2 normal test_acc=0.799582 train_ms=1295.414 
+adult momentum=0.9 rep 2 ftz    test_acc=0.799582 train_ms=148.558 
+adult momentum=0.9 rep 3 normal test_acc=0.799582 train_ms=1295.910 
+adult momentum=0.9 rep 3 ftz    test_acc=0.799582 train_ms=147.420 
+adult momentum=0.9 weights normal vs ftz: byte-identical
+adult momentum=0 rep 1 normal test_acc=0.856397 train_ms=123.452 
+adult momentum=0 rep 1 ftz    test_acc=0.856397 train_ms=115.899 
+adult momentum=0 rep 2 normal test_acc=0.856397 train_ms=130.327 
+adult momentum=0 rep 2 ftz    test_acc=0.856397 train_ms=121.352 
+adult momentum=0 rep 3 normal test_acc=0.856397 train_ms=126.750 
+adult momentum=0 rep 3 ftz    test_acc=0.856397 train_ms=121.552 
+adult momentum=0 weights normal vs ftz: byte-identical

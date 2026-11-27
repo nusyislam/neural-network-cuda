@@ -76,7 +76,7 @@ function Table(tbl)
     -- every column first gets its longest word, so no word is split; the
     -- remaining width goes to columns in proportion to how much longer their
     -- longest cell is than that minimum.
-    local AVAIL = 95
+    local AVAIL = 101  -- 2 cm margins on US letter (7.0 in of text; 95 was for 1-inch margins)
     local minw, extra, sum_min, sum_extra = {}, {}, 0, 0
     for i = 1, ncols do
       minw[i] = word[i] * 1.15 + 3

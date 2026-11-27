@@ -1,0 +1,2 @@
+# fnn_f64 gradcheck --seed 1 built from commit d4cff7d (before the explicit-FMA change)
+GRADCHECK configs=60 failed=0 params_checked=3138 max_rel_err=1.107e-08 (fd2: 2.866e-06) relu_kink_crossings=0 tol=1e-06 PASS

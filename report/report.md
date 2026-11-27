@@ -5,7 +5,7 @@ ESE 327, Prof. Alex Doboli
 Stony Brook University  
 December 10, 2026
 
-Every table and numeric claim is followed by an HTML comment naming the file it comes from. `report/evidence/` holds the outputs of the committed binaries and test scripts that the report quotes, and `report/evidence/derived.md` holds the aggregates (means over folds, medians over repetitions) computed from `results/*.csv` by `report/derive_numbers.py`. `report/make_evidence.sh` regenerates both.
+Every table and numeric claim is followed by an HTML comment naming the file it comes from. Datasets are named by their lowercase identifiers (mushroom, chess, connect4, adult, covertype_50k, covertype_200k, covertype), as in the tables, figures and result files. `report/evidence/` holds the outputs of the committed binaries and test scripts that the report quotes, and `report/evidence/derived.md` holds the aggregates (means over folds, medians over repetitions) computed from `results/*.csv` by `report/derive_numbers.py`. `report/make_evidence.sh` regenerates both; with `--perf` it also reruns the performance measurements (`report/rerun_measurements.sh`).
 
 ## 1. Introduction and summary of results
 
@@ -15,19 +15,19 @@ The task is to implement a feedforward neural network (FNN) classifier with at l
 
 - **`fnn`.** A from-scratch C++17 implementation with no machine-learning or linear-algebra libraries. It supports any number of hidden layers with sigmoid, tanh or ReLU units, and two output modes: sigmoid units with squared error, as in the textbook, or softmax with cross-entropy. Training is mini-batch gradient descent with momentum, L2 regularization and early stopping. Categorical attributes are one-hot encoded and continuous ones standardized, fitted on the training rows only.
 - **`fnn_cuda`.** The same program with its arithmetic layer replaced by hand-written CUDA kernels. An `--exact` mode reproduces the CPU's results bit for bit.
-- **Validation and benchmarks.** A validation suite and a benchmark pipeline. The benchmarks comprise one-factor parameter sweeps (372 runs), tuning (74 runs), 5-fold cross-validation of two configurations on seven datasets (70 runs), scaling runs (42), and a comparison with seven other classifiers on the same folds, two of them in two variants (70 new scikit-learn runs, plus the previous project's results). <!-- src: results/sweeps.csv (456 rows, 372 not reused), results/tuning.csv (78 rows, 4 reused), results/bench_cv.csv, results/scaling.csv, results/compare_sklearn.csv row counts -->
+- **Validation and benchmarks.** A validation suite and a benchmark pipeline. The benchmarks comprise one-factor parameter sweeps (372 runs), tuning (74 runs), 5-fold cross-validation of two configurations on seven datasets (70 runs), scaling runs (42), and a comparison with seven other classifiers on the same folds, one of them (the decision tree) in two variants (70 new scikit-learn runs, plus the previous project's results). <!-- src: results/sweeps.csv (456 rows, 372 not reused), results/tuning.csv (78 rows, 4 reused), results/bench_cv.csv, results/scaling.csv, results/compare_sklearn.csv row counts -->
 
 **Headline results.**
 
 - **Correctness.** The network reproduces all 17 values of Han, Kamber and Pei's Example 9.1. The only difference is one unit in the fourth decimal of Err6, which comes from rounding in the book. <!-- src: report/evidence/make_test.txt, [a] Textbook Example 9.1 (fnn) -->
   - **Gradients.** Backpropagation gradients agree with fourth-order finite differences to a maximum relative error of 1.258×10⁻⁸ over 3,138 parameters in 60 networks. <!-- src: report/evidence/gradcheck.txt, GRADCHECK line -->
   - **NumPy cross-check.** An independent NumPy implementation matches the trained weights to within 8.345×10⁻⁷. <!-- src: report/evidence/make_test.txt, e numpy rows -->
-- **Accuracy.** On the full Covertype data (581,012 rows), the tuned network reaches 95.07 ± 0.08% test accuracy in 5-fold cross-validation, up from 81.87% for the untuned 1×64 network. <!-- src: report/evidence/derived.md section A, covertype tuned / sanity -->
-  - **Against other models.** This is comparable to scikit-learn's MLP with the same architecture (95.25%) and close to a 100-tree random forest (95.53%). It is above the decision tree from the previous project (94.36%) and far above logistic regression (72.47%). <!-- src: results/comparison_table.csv, covertype rows sk_mlp, rf, dtree_best, logreg test_acc_mean -->
+- **Accuracy.** On the full covertype data (581,012 rows), the tuned network reaches 95.07 ± 0.08% test accuracy in 5-fold cross-validation, up from 81.87% for the untuned 1×64 network. <!-- src: report/evidence/derived.md section A, covertype tuned / sanity -->
+  - **Against other models.** This is comparable to scikit-learn's MLP with the same architecture (95.25 ± 0.10%) and 0.46 points below a 100-tree random forest (95.53 ± 0.06%). It is above the decision tree from the previous project (94.36%) and far above logistic regression (72.47%). <!-- src: results/comparison_table.csv, covertype rows sk_mlp, rf, dtree_best, logreg test_acc_mean -->
 - **CPU speed.** Register-blocked matrix kernels make single-threaded CPU training 5.64–8.94× faster while keeping the trained weights byte-identical. <!-- src: results/before_after.csv speedup column -->
 - **GPU (extra credit).** On an RTX 4070, `--exact` mode gives weights and predictions byte-identical to the CPU on four tuned configurations. <!-- src: report/evidence/test_cuda.txt, CPU vs GPU ... exact rows -->
-  - **End to end.** The GPU ranges from 0.15× (slower) on Mushroom to 5.08× on Connect-4, and is 2.70× on full Covertype. <!-- src: report/evidence/derived.md section E, speedup train column -->
-  - **Where it pays off.** It wins only when each mini-batch carries enough work: on Covertype_200k it is 0.01× at batch 8 with 16 hidden units and 24.63× at batch 2048 with 1,024. <!-- src: report/evidence/derived.md section F -->
+  - **End to end.** The GPU ranges from 0.15× (slower) on mushroom to 5.08× on connect4, and is 2.70× on full covertype. <!-- src: report/evidence/derived.md section E, speedup train column -->
+  - **Where it pays off.** It wins only when each mini-batch carries enough work: on covertype_200k it is 0.01× at batch 8 with 16 hidden units and 24.63× at batch 2048 with 1,024. <!-- src: report/evidence/derived.md section F -->
   - **Jetson.** Results on the Jetson Orin Nano are pending a lab session [TODO: Jetson headline numbers].
 
 ## 2. Algorithm
@@ -117,7 +117,7 @@ $$v \leftarrow \mu v - l g, \qquad w \leftarrow w + v,$$
 
 <!-- src: src/network.cpp, Network::init_weights -->
 
-The random numbers come from a seeded `mt19937_64` with a portable uniform and Box–Muller normal draw, so a seed reproduces the same network on any platform.
+The random numbers come from a seeded `mt19937_64` with a portable uniform draw, so a seed gives the same uniform and Xavier initializations on any platform. The He initialization's Box–Muller normal draw calls the C library's `log` and `cos`, so it can differ in the last bits between C library versions.
 
 ### 2.7 Early stopping and divergence
 
@@ -201,27 +201,27 @@ Every run ends with one `SUMMARY` line. It holds train, validation and test accu
 
 ### 3.5 CPU performance pass
 
-**Profile.** gprof on Covertype_200k with the sanity configuration showed three matrix kernels taking 88% of the time at the first working version (tagged `v0-baseline`): <!-- src: README.md, Performance section, hotspot table -->
+**Profile.** gprof on covertype_200k with the sanity configuration shows three matrix kernels taking 86.87% of the time at the first working version (tagged `v0-baseline`, rebuilt and re-profiled for this report): <!-- src: report/evidence/gprof_v0_baseline.txt (44.51 + 37.44 + 4.92) -->
 
 | function | self time |
 |---|---|
-| `mat::matmul` (forward pass) | 45.8% |
-| `mat::outer_product_accumulate` (weight gradients) | 36.5% |
-| `mat::matmul_a_bt` (backpropagated error terms) | 6.4% |
-| `mat::activation_backward` | 4.9% |
-| `mat::sgd_update` | 1.8% |
+| `mat::matmul` (forward pass) | 44.51% |
+| `mat::outer_product_accumulate` (weight gradients) | 37.44% |
+| `mat::activation_backward` | 5.44% |
+| `mat::matmul_a_bt` (backpropagated error terms) | 4.92% |
+| `mat::sgd_update` | 1.85% |
 
-<!-- src: README.md, Performance section -->
+<!-- src: report/evidence/gprof_v0_baseline.txt (v0-baseline built -O2 -march=native -pg, covertype_200k sanity run; percent of samples) -->
 
-**Why the baseline was slow.** None of these loops was vectorized, and the i-k-j matrix product loaded and stored its output at every step of the reduction. The result was about 3 GMAC/s. <!-- src: README.md, Performance section -->
+**Why the baseline was slow.** None of these loops was vectorized, and the i-k-j matrix product loaded and stored its output at every step of the reduction. The three products ran at 3.83 GMAC/s: 32.48 billion multiply-adds in 8.47 s of profiled time. <!-- src: report/evidence/gprof_v0_baseline.txt (self seconds 4.34 + 3.65 + 0.48); multiply-adds = report/evidence/kernel_timing_cpu_covertype200k_sanity.txt (63.5049 GFLOP / 2 for the training steps) + 0.73 billion for the 366 extra evaluation calls in v0's call counts ((60,000 + 126,000) rows × 3,904 multiply-adds) -->
 
 **The changes.**
 - **Register blocking.** The forward product and the gradient product now share one register-blocked kernel. Each call computes 4 × 16 tiles of the output in registers over the whole reduction, so each loaded value is reused 4 or 16 times.
 - **Backprop product.** `matmul_a_bt` transposes its second operand into a reused buffer and accumulates 16-wide tiles.
 - **Vectorized activations.** The activation derivatives were rewritten so the compiler vectorizes them.
-- **`-O3`.** It gave a further 1.6× over `-O2`. <!-- src: README.md, Performance section, "-O3" bullet -->
+- **`-O3`.** On the current source it is 1.64× faster than `-O2` (median 1,608.2 vs 2,643.4 ms), with byte-identical weights. <!-- src: report/evidence/O2_vs_O3.txt (3 alternating runs each) -->
 
-Afterwards about 82% of the time is in the two GEMM kernels, at about 18 GMAC/s. <!-- src: README.md, Performance section -->
+Afterwards the three products take 1,354.3 ms of a 1,732.8 ms run (78.2%) and run at 23.4 GMAC/s, measured with the program's per-operation timer (`--kernel-timing`); gprof cannot attribute the optimized, cloned kernel functions. <!-- src: report/evidence/kernel_timing_cpu_covertype200k_sanity.txt (664.159 + 627.596 + 62.525 ms; 63.5049 GFLOP / 2 / 1.3543 s); report/evidence/gprof_current.txt (samples land in frame_dummy) -->
 
 | dataset | train ms before | train ms after | speedup | peak RSS KB before | after |
 |---|---|---|---|---|---|
@@ -233,10 +233,10 @@ Afterwards about 82% of the time is in the two GEMM kernels, at about 18 GMAC/s.
 
 ![](results/figures/before_after.png){width=72%}
 
-*Figure 1. Training time before and after the CPU performance pass (median of 3 runs). The speedup is largest on the one-hot datasets, whose wide first layer gains most from register blocking. Peak memory is unchanged.*
+*Figure 1. Training time before and after the CPU performance pass (median of 3 runs). The speedup is largest on the one-hot datasets, which have the widest first layers (108–117 inputs vs 54). Peak memory is unchanged.*
 
-**Bit-identity.** The speedup must not change the results, so `scripts/verify_baseline.py` builds the `v0-baseline` tag and checks that the trained weights are byte-identical. It passes on Mushroom and Adult. <!-- src: report/evidence/verify_baseline.txt -->
-- **The hard part.** The baseline's rounding depended on choices the compiler made: GCC had turned some multiply-adds into fused multiply-add (FMA) instructions and not others.
+**Bit-identity.** The speedup must not change the results, so `scripts/verify_baseline.py` builds the `v0-baseline` tag and checks that the trained weights are byte-identical. It passes on mushroom and adult. <!-- src: report/evidence/verify_baseline.txt -->
+- **The hard part.** The baseline's rounding depended on choices the compiler made: GCC had turned some multiply-adds into fused multiply-add (FMA) instructions and not others. In the v0-baseline binary, `matmul`, the outer product and `axpy` use `vfmadd`, `matmul_a_bt` uses separate multiplies and adds, and `sgd_update` uses `vfmsub`/`vfnmadd`. <!-- src: report/evidence/v0_fma_disassembly.txt -->
 - **The fix.** `matrix.cpp` is now compiled with floating-point contraction disabled, and every FMA is written as an explicit `std::fma` exactly where the compiler had placed one. The order of operations is preserved for every output.
 - **Payoff.** This fixed arithmetic contract is also what makes the GPU's exact mode possible (Section 9.3).
 
@@ -272,7 +272,7 @@ Han, Kamber and Pei (3rd ed., Example 9.1, Figure 9.5, Tables 9.1–9.4, pp. 404
 
 <!-- src: report/evidence/make_test.txt, "[a] Textbook Example 9.1 (fnn)"; expected values data/examples/textbook_9_1/expected.txt -->
 
-**Err6.** The exact value 0.1311691 rounds to 0.1312, while the book prints 0.1311. The book evidently computes Err6 from the already-rounded O6 = 0.474: 0.474 × 0.526 × 0.526 = 0.13114, which rounds to 0.1311. <!-- src: README.md, Validation section, "a. Textbook example"; arithmetic -->
+**Err6.** The exact value 0.1311691 rounds to 0.1312, while the book prints 0.1311. This is consistent with the book computing Err6 from the already-rounded O6 = 0.474: 0.474 × 0.526 × 0.526 = 0.13114, which rounds to 0.1311. <!-- src: README.md, Validation section, "a. Textbook example"; arithmetic -->
 - **No downstream effect.** All updated weights still match the book to 3 decimals. The book's rounding is too small to show there.
 - **How the test treats it.** It accepts a difference of at most one unit in the last printed digit and names every value where that allowance is used; Err6 is the only one.
 
@@ -289,11 +289,11 @@ The same table is reproduced by the GPU build in both modes (Section 9.4).
 
 <!-- src: report/evidence/gradcheck.txt, GRADCHECK line: max_rel_err=1.258e-08 (fd2: 2.866e-06) -->
 
-**Why the plain difference misses 10⁻⁶.** The relative error is |backprop − estimate| / max(|backprop|, |estimate|, 10⁻⁷). Its largest values occur on the smallest gradients.
-- **Round-off.** The plain central difference divides a difference of two losses of order 1 by 2h = 2×10⁻⁵. Double-precision round-off in the loss (about 10⁻¹⁶) then becomes an absolute error of about 10⁻¹², which is a relative error of 10⁻⁶ on a gradient of 10⁻⁶.
-- **The cure.** The fourth-order formula has truncation error O(h⁴) instead of O(h²), so it can use h = 10⁻³. That reduces the round-off term 100-fold, and the agreement improves by more than two orders of magnitude.
-- **Same backprop numbers.** The backpropagation gradients are the same in both comparisons. Only the reference got more accurate, which is evidence that the remaining 10⁻⁶ was in the reference, not in backpropagation.
-- **History.** Before the CPU arithmetic was made explicit for the GPU work (Section 9.3), the same check reported 1.107 × 10⁻⁸. The double build now uses the explicit FMA placements as well, which changes its last bits. <!-- src: README.md, GPU build section, "./fnn_f64" bullet -->
+**Why the plain difference misses 10⁻⁶.** The relative error is |backprop − estimate| / max(|backprop|, |estimate|, 10⁻⁷), so small gradients are the most sensitive to any absolute error in the estimate. The following is an estimate, not a measurement:
+- **Round-off.** The plain central difference divides a difference of two losses of order 1 by 2h = 2×10⁻⁵. Double-precision round-off in the loss (about 10⁻¹⁶) then becomes an absolute error of order 10⁻¹², which is a relative error of order 10⁻⁶ on a gradient of order 10⁻⁶.
+- **The cure.** The fourth-order formula has truncation error O(h⁴) instead of O(h²), so it can use h = 10⁻³. Its round-off term is about 1.5ε/h against ε/h for the plain difference, so the 100× larger h makes it about 67 times smaller. The measured maximum error drops 228-fold (2.866 × 10⁻⁶ / 1.258 × 10⁻⁸).
+- **Same backprop numbers.** The backpropagation gradients are the same in both comparisons. Only the reference got more accurate, which is consistent with the remaining 10⁻⁶ being in the reference, not in backpropagation.
+- **History.** Built from the commit before the CPU arithmetic was made explicit for the GPU work (Section 9.3), the same check reports 1.107 × 10⁻⁸ (and the same 2.866 × 10⁻⁶ for the plain difference). The double build now uses the explicit FMA placements as well, which changes its last bits. <!-- src: report/evidence/gradcheck_d4cff7d.txt (fnn_f64 built at commit d4cff7d) -->
 
 **ReLU kinks.** ReLU is not differentiable at 0, and a finite difference across the kink is meaningless. For ReLU networks the inputs are redrawn until every hidden pre-activation is at least 0.05 from 0, and every evaluation is checked for a sign change. There were 0 kink crossings. <!-- src: report/evidence/gradcheck.txt, relu_kink_crossings=0 -->
 
@@ -308,7 +308,7 @@ XOR is the classic problem a network without a hidden layer cannot solve. The te
 
 <!-- src: report/evidence/make_test.txt, "2-2-1:" and "2-4-1:" lines -->
 
-With only two hidden units, three seeds end in a local minimum. With four hidden units, every seed succeeds and needs fewer epochs. The extra units give more directions in which to escape a poor start.
+With only two hidden units, three seeds end in a local minimum. With four hidden units, every seed succeeds and needs fewer epochs. A plausible explanation, not tested here, is that the extra units give more directions in which to escape a poor start.
 
 ### 4.4 Small synthetic datasets
 
@@ -335,19 +335,19 @@ A script with fixed seeds generates two datasets: a linearly separable 2-D set (
 
 <!-- src: report/evidence/make_test.txt, "e numpy" PASS lines for fnn -->
 
-The differences are at the level of float32 rounding (about 10⁻⁷ relative). The two implementations order their sums differently, which explains the residual differences. Momentum, L2, both output modes and both ends of the batch-size range are covered.
+The differences are at the level of float32 rounding (about 10⁻⁷ relative). The two implementations order their sums differently, which likely explains the residual differences. Momentum, L2, both output modes and both ends of the batch-size range are covered.
 
 ### 4.6 Encoder tests and sanitizers
 
 - **Encoder.** A tiny mixed CSV with hand-computed expected values covers one-hot encoding with `?` as a category, z-scores, a missing continuous value, a category unseen in training, a constant column and a forced categorical column. The encoder matches the expected values to within 4.1 × 10⁻⁷ (float rounding). <!-- src: report/evidence/make_test.txt, "[f] Feature encoding (fnn)" -->
-- **Validation rows excluded.** A second check confirms that, with a validation split, the training rows have mean exactly 0 and standard deviation 1, while the validation rows do not. This shows the encoder never sees the validation rows.
+- **Validation rows excluded.** A second check confirms that, with a validation split, the training rows have mean exactly 0 and standard deviation 1, while the validation rows do not, as expected if the encoder is fitted without the validation rows.
 - **Sanitizers.** All checks also ran on `fnn_debug`, built with AddressSanitizer (including leak checking) and UndefinedBehaviorSanitizer. There were 0 sanitizer reports. <!-- src: report/evidence/make_test.txt, "sanitizer reports: 0" -->
 
 ## 5. Benchmarks
 
 ### 5.1 Datasets
 
-The benchmark data are five UCI datasets plus two stratified Covertype subsamples, prepared by the previous project's scripts. The processed files are byte-identical to the decision-tree project's: all 33 files in `data/processed/` have the same SHA-256 checksums. That project's results can therefore be compared fold by fold. <!-- src: report/evidence/verify_data.txt, "33 files compared: all identical" -->
+The benchmark data are five UCI datasets plus two stratified covertype subsamples, prepared by the previous project's scripts. The processed files are byte-identical to the decision-tree project's: all 33 files in `data/processed/` have the same SHA-256 checksums. That project's results can therefore be compared fold by fold. <!-- src: report/evidence/verify_data.txt, "33 files compared: all identical" -->
 
 | dataset | rows | train / test | categorical / continuous | inputs after encoding | classes | majority class (test) |
 |---|---|---|---|---|---|---|
@@ -361,9 +361,9 @@ The benchmark data are five UCI datasets plus two stratified Covertype subsample
 
 <!-- src: results/dataset_stats.csv (rows, train_rows, test_rows, categorical, continuous, input_dim, classes, majority_test) -->
 
-- **Splits.** Each dataset has a stratified 70/30 split (seed 42), except Adult, which uses UCI's own train/test files, and a stratified 5-fold split of all rows.
+- **Splits.** Each dataset has a stratified 70/30 split (seed 42), except adult, which uses UCI's own train/test files, and a stratified 5-fold split of all rows.
 - **Majority class.** The last column is the test accuracy of always predicting the most common training class: the floor any classifier must beat.
-- **Covertype's attributes.** Its 44 binary indicator columns are numeric, so they count as continuous and are standardized, as in the previous project. <!-- src: README.md, Benchmark data section; scripts/make_splits.py (SEED = 42) -->
+- **covertype's attributes.** Its 44 binary indicator columns are numeric, so they count as continuous and are standardized, as in the previous project. <!-- src: scripts/preprocess.py covertype() (10 quantitative + 4 Wilderness_Area + 40 Soil_Type binary columns); scripts/make_splits.py (SEED = 42); results/dataset_stats.csv (0 categorical / 54 continuous) -->
 
 ### 5.2 Sanity runs and scikit-learn's MLP
 
@@ -384,13 +384,13 @@ The benchmark data are five UCI datasets plus two stratified Covertype subsample
 
 **Accuracy.** fnn is never more than 0.21 points below scikit-learn, and up to 1.87 points above it (chess). With different initializations and stopping rules, differences of this size are expected. The table shows that both implementations reach the same level, which is the point of the check. <!-- src: results/sanity.csv vs results/sanity_sklearn.csv test_acc: adult 85.50 vs 85.71, chess 98.85 vs 96.98 -->
 
-**Speed.** Per epoch, fnn is 4.3–7.2× faster than scikit-learn at this small architecture. fnn's register-blocked kernels win here because the matrices are small and scikit-learn pays Python overhead per mini-batch. Section 8.3 shows that this reverses at wider layers. <!-- src: report/evidence/derived.md section H, last column -->
+**Speed.** Per epoch, fnn is 4.3–7.2× faster than scikit-learn at this small architecture. A likely reason, not measured separately, is that with matrices this small scikit-learn's fixed per-mini-batch overhead in Python dominates. Section 8.4 shows that this reverses at wider layers. <!-- src: report/evidence/derived.md section H, last column -->
 
-**Different stopping points.** scikit-learn stops much earlier on Mushroom (9 vs 50 epochs) because its validation accuracy reaches 100% and then cannot improve, while fnn's validation loss keeps falling. <!-- src: results/sanity.csv, results/sanity_sklearn.csv epochs -->
+**Different stopping points.** scikit-learn stops much earlier on mushroom (9 vs 50 epochs), likely because its validation accuracy reaches 100% and then cannot improve. fnn ran all 50 epochs, so its validation loss improved at least once in every 5 epochs. <!-- src: results/sanity.csv, results/sanity_sklearn.csv epochs -->
 
 ### 5.3 5-fold cross-validation
 
-Cross-validation uses the previous project's fold files. Fold k is the test set, and the other four folds are the training data; the 10% validation split for early stopping is taken from them. Two configurations are run: the sanity config, and the tuned config of Section 6.11. Covertype_50k and the full Covertype use Covertype_200k's tuned config, and Mushroom uses the sanity config for both. Each fold uses seed 1; the five folds supply the variation. <!-- src: scripts/run_bench.py docstring; scripts/explib.py BASE (val-frac 0.1) -->
+Cross-validation uses the previous project's fold files. Fold k is the test set, and the other four folds are the training data; the 10% validation split for early stopping is taken from them. Two configurations are run: the sanity config, and the tuned config of Section 6.11. The covertype_50k and full covertype datasets use covertype_200k's tuned config, and mushroom uses the sanity config for both. Each fold uses seed 1; the five folds supply the variation. <!-- src: scripts/run_bench.py docstring; scripts/explib.py BASE (val-frac 0.1) -->
 
 | dataset | config | test accuracy % | macro-F1 | epochs | train s | peak RSS MB |
 |---|---|---|---|---|---|---|
@@ -410,15 +410,15 @@ Cross-validation uses the previous project's fold files. Fold k is the test set,
 
 <!-- src: report/evidence/derived.md section A (from results/bench_cv.csv; mean ± sample std over 5 folds; epochs/train/RSS are fold means) -->
 
-**Covertype.** Tuning matters most here: +13.20 points on the full data, where the larger tuned network can use the 465k training rows. Accuracy grows with training-set size, from 86.15% on 50k rows to 95.07% on all of them. The sanity network is too small to benefit from more data: 77.64%, 80.82% and 81.87%. <!-- src: report/evidence/derived.md section A, covertype rows -->
+**covertype.** Tuning matters most here: +13.20 points on the full data, with about 465,000 rows per training fold. With the tuned config, accuracy grows with training-set size, from 86.15% on 50k rows to 92.08% on 200k and 95.07% on all of them (+8.92 points). The sanity network gains much less from the same data: 77.64%, 80.82% and 81.87% (+4.23 points). <!-- src: report/evidence/derived.md section A, covertype rows -->
 
-**The other datasets.** The tuned and sanity configs are comparable: the differences are within about two standard deviations. On chess the tuned config is in fact lower; Section 6.11 explains why. Macro-F1 is far below accuracy on Connect-4 (0.68 vs 84%) and Adult (0.79 vs 86%), because the minority classes (draw in Connect-4, >50K in Adult) are much harder than the majority. <!-- src: report/evidence/derived.md section A; results/dataset_stats.csv class_distribution -->
+**The other datasets.** The tuned and sanity configs are comparable: the differences are within about two standard deviations. On chess the tuned config is in fact lower; Section 6.11 explains why. Macro-F1 is far below accuracy on connect4 (0.68 vs 84%) and adult (0.79 vs 86%), consistent with the minority classes (draw in connect4, >50K in adult) being much harder to predict than the majority; per-class scores were not recorded. <!-- src: report/evidence/derived.md section A; results/dataset_stats.csv class_distribution -->
 
 ## 6. How the parameters influence accuracy
 
 ### 6.1 Method
 
-**Design.** Each factor was varied one at a time from the sanity config on Chess, Connect-4, Adult and Covertype_200k (70/30 split), with seeds 1–3. Mushroom was left out because the sanity config already reaches 100% test accuracy, and nearly every variant does too. <!-- src: results/sanity.csv mushroom test_acc 1.000000; README.md Part A -->
+**Design.** Each factor was varied one at a time from the sanity config on chess, connect4, adult and covertype_200k (70/30 split), with seeds 1–3. The mushroom dataset was left out because the sanity config already reaches 100% test accuracy, and every classifier compared in Section 8 reaches at least 95.27% on it, so a sweep would show little. <!-- src: results/sanity.csv mushroom test_acc 1.000000; results/comparison_table.csv mushroom rows (lowest: nb 0.9527) -->
 - **Selection.** Model selection uses the validation split only. The test set is reported but never used to choose anything.
 - **Results.** The figures show the mean ± standard deviation of test accuracy over the 3 seeds, and the numbers quoted below are from the per-factor tables in `results/sweeps_summary.md`. <!-- src: results/sweeps_summary.md (from results/sweeps.csv) -->
 - **"Comparable."** Differences within about two standard deviations are called comparable, not wins: with 3 seeds, smaller differences are not distinguishable from seed noise.
@@ -430,11 +430,11 @@ Cross-validation uses the previous project's fold files. Fold k is the test set,
 
 ![](results/figures/sweep_hidden_units.png){width=64%}
 
-*Figure 2. Test accuracy vs number of hidden units (log scale). Look at the slopes: Covertype keeps improving up to 256 units, Connect-4 flattens after 64, and Adult is flat from 2 units on.*
+*Figure 2. Test accuracy vs number of hidden units (log scale). Look at the slopes: covertype keeps improving up to 256 units, connect4 flattens after 64, and adult is flat from 2 units on.*
 
-- **Capacity matters on Covertype and Connect-4.** These two need it: Covertype gains 12.9 points from 2 to 256 units and is still rising, a sign of underfitting. Connect-4 rises steeply up to 64 units. <!-- src: results/sweeps_summary.md hidden_units -->
-- **Adult needs almost none.** A network with 2 hidden units is within half a point of the best (85.31% vs 85.74%), so its decision boundary is close to linear in the encoded inputs. This agrees with logistic regression's result in Section 8.
-- **Variance.** Very small networks are also the least stable across seeds: Connect-4 with 2 units has a 5.55-point standard deviation.
+- **Capacity matters on covertype and connect4.** These two need it: covertype gains 12.90 points from 2 to 256 units and is still rising, consistent with underfitting. On connect4, accuracy rises steeply up to 64 units. <!-- src: results/sweeps_summary.md hidden_units -->
+- **adult needs almost none.** A network with 2 hidden units is within half a point of the best (85.31% vs 85.74%). This is consistent with a decision boundary close to linear in the encoded inputs, as is logistic regression's result in Section 8.
+- **Variance.** Very small networks are also the least stable across seeds: connect4 with 2 units has a 5.55-point standard deviation.
 
 ### 6.3 Depth (64 units per layer)
 
@@ -442,9 +442,9 @@ Cross-validation uses the previous project's fold files. Fold k is the test set,
 
 ![](results/figures/sweep_depth.png){width=64%}
 
-*Figure 3. Test accuracy vs number of hidden layers. Only Covertype's line rises.*
+*Figure 3. Test accuracy vs number of hidden layers. Only the covertype line rises.*
 
-- **Covertype.** Depth helps only here, by 6.06 points from one to three layers. That is more than quadrupling the width of a single layer gives (64 → 256: +2.19). The extra layers let the network combine features hierarchically, for example elevation bands within wilderness areas. <!-- src: results/sweeps_summary.md depth and hidden_units, covertype_200k -->
+- **covertype.** Depth helps only here, by 6.06 points from one to three layers. That is more than quadrupling the width of a single layer gives (64 → 256: +2.19). One possible explanation, not tested here, is that extra layers let the network combine features hierarchically (for example, elevation ranges within wilderness areas). <!-- src: results/sweeps_summary.md depth and hidden_units, covertype_200k -->
 - **The other three datasets.** All three depths are comparable.
 
 ### 6.4 Hidden activation and initialization
@@ -453,11 +453,11 @@ Cross-validation uses the previous project's fold files. Fold k is the test set,
 
 ![](results/figures/sweep_activation.png){width=64%}
 
-*Figure 4. Test accuracy for the four activation and initialization pairs. Covertype prefers the smooth activations; chess prefers ReLU or tanh over the sigmoid.*
+*Figure 4. Test accuracy for the four activation and initialization pairs. On covertype the smooth activations are better; on chess, ReLU and tanh beat the sigmoid.*
 
-- **Covertype.** With one layer of 64 units, tanh is 3.39 points better than ReLU. The sigmoid with the textbook's uniform initialization is also better than ReLU here. A small layer of smooth units appears to fit Covertype's continuous attributes better than piecewise-linear units do. <!-- src: results/sweeps_summary.md activation, covertype_200k -->
-- **Chess.** The sigmoid is 2.12 points below ReLU, outside the noise. On Connect-4 and Adult all four are comparable.
-- **Textbook setup.** The sigmoid with uniform initialization is never far from the best: it is within 1.35 points on chess and better than ReLU on Covertype.
+- **covertype.** With one layer of 64 units, tanh is 3.39 points better than ReLU. The sigmoid with the textbook's uniform initialization is also better than ReLU here. Why smooth units do better here was not investigated; one possibility is that a small layer of smooth units fits covertype's continuous attributes better than piecewise-linear units do. <!-- src: results/sweeps_summary.md activation, covertype_200k -->
+- **chess.** The sigmoid is 2.12 points below ReLU, outside the noise. On connect4 and adult all four are comparable.
+- **Textbook setup.** The sigmoid with uniform initialization is never far from the best: it is within 1.35 points on chess and better than ReLU on covertype.
 
 ### 6.5 Learning rate
 
@@ -465,12 +465,12 @@ Cross-validation uses the previous project's fold files. Fold k is the test set,
 
 ![](results/figures/sweep_lr.png){width=64%}
 
-*Figure 5. Test accuracy vs learning rate (log scale). Look for the plateau from 0.003 to 0.03 and the sharp drop at 0.1–0.3; the cross marks diverged runs.*
+*Figure 5. Test accuracy vs learning rate (log scale). Look for the plateau from 0.003 to 0.03 and the sharp drop at 0.1–0.3; the cross marks diverged runs.* <!-- src: results/sweeps_summary.md lr; results/sweeps.csv status=diverged -->
 
-- **A wide plateau.** The learning rate has the largest effect of any factor. From 0.003 to 0.03 all four datasets are within about 1 point of their best.
-- **Too small.** At 0.0003, 50 epochs are not enough: chess loses 4.8 points.
-- **Too large, two failure modes.** On Covertype at 0.3 all three seeds diverge: the validation loss exceeds 10× its starting value. On Connect-4 at 0.3 the loss stays finite, but every seed *collapses* to predicting the majority class: 65.83% test accuracy is exactly the majority-class rate (Section 5.1). The momentum-amplified steps push the ReLU units into a state where they output 0 for all inputs, and training cannot recover. <!-- src: results/sweeps.csv connect4 lr 0.3 test_acc 0.658279 (3 seeds); results/dataset_stats.csv connect4 majority_test 0.6583 -->
-- **Adult** is the least sensitive dataset.
+- **A wide plateau.** Together with batch size (Section 6.6), the learning rate has the largest effect of the factors swept. From 0.003 to 0.03, all four datasets stay within 1.25 points of their best learning-rate value.
+- **Too small.** At 0.0003, 50 epochs are not enough: chess loses 4.79 points.
+- **Too large, two failure modes.** On covertype at 0.3 all three seeds diverge in the first epoch: the validation loss becomes NaN. On connect4 at 0.3 the loss stays finite, but every seed *collapses* to predicting the majority class: 65.83% test accuracy is exactly the majority-class rate (Section 5.1). Measured on the final models: at lr 0.3, 63–64 of the 64 hidden ReLU units output 0 on every training row (98.4–100%), against 2–4 units (3.1–6.2%) at lr 0.01, and every test row is predicted as the majority class. The large steps have killed the hidden layer; whether momentum is needed for this was not tested. <!-- src: results/sweeps.csv connect4 lr 0.3 test_acc 0.658279 (3 seeds); results/dataset_stats.csv connect4 majority_test 0.6583; report/evidence/dead_relu_connect4.txt (report/dead_relu.py) -->
+- **adult** is the least sensitive dataset.
 
 ### 6.6 Batch size
 
@@ -481,9 +481,9 @@ Cross-validation uses the previous project's fold files. Fold k is the test set,
 *Figure 6. Test accuracy vs batch size (log scale; the rightmost point of each line is the full training set). The batch size changes how many updates an epoch makes, so this figure mixes batch size with the effective learning rate per epoch.*
 
 **The learning rate was kept fixed.** Because the loss is averaged per batch, the step size per update is the same for every batch size, but the number of updates per epoch is n/B.
-- **Batch 1** makes n small steps per epoch. With momentum 0.9 this is too aggressive: Covertype diverges in the first epoch, and Connect-4 collapses to the majority class.
-- **The full batch** makes one step per epoch, so 50 epochs are only 50 updates. All datasets are far from converged (Covertype 65.97%), and chess varies wildly between seeds (± 22.08).
-- **Between these extremes,** batches of 8–128 are comparable everywhere. <!-- src: results/sweeps_summary.md, batch (covertype_200k full 65.97 ± 0.74; chess full 73.27 ± 22.08); results/sweeps.csv status=diverged for covertype_200k batch 1 -->
+- **Batch 1** makes n small steps per epoch. With momentum 0.9 this appears too aggressive: covertype diverges in the first epoch, and connect4 collapses to the majority class.
+- **The full batch** makes one step per epoch, so 50 epochs are only 50 updates. Every dataset ends lower than at batch 32 (covertype 65.97%), consistent with too few updates, and chess varies wildly between seeds (± 22.08).
+- **Between these extremes,** batches of 8–128 are comparable on adult and connect4. On chess, small batches are better (99.24 ± 0.06 at 8, 97.53 ± 0.32 at 128), and covertype is best at 32 (80.91 ± 0.14 vs 79.23 ± 0.65 at 8). <!-- src: results/sweeps_summary.md, batch (covertype_200k full 65.97 ± 0.74; chess full 73.27 ± 22.08); results/sweeps.csv status=diverged for covertype_200k batch 1 -->
 
 ### 6.7 Momentum
 
@@ -491,9 +491,9 @@ Cross-validation uses the previous project's fold files. Fold k is the test set,
 
 ![](results/figures/sweep_momentum.png){width=64%}
 
-*Figure 7. Test accuracy vs momentum. Chess and Connect-4 improve steadily with momentum; Adult and Covertype do not change beyond noise.*
+*Figure 7. Test accuracy vs momentum. On chess and connect4 accuracy improves steadily with momentum; adult is flat, and covertype gains 0.68 points from 0 to 0.5.* <!-- src: results/sweeps_summary.md momentum -->
 
-Momentum 0.9 adds 2.64 points on chess and 1.39 on Connect-4 over plain gradient descent within the 50-epoch budget. It effectively multiplies the step size by up to 1/(1 − μ) = 10 along consistent gradient directions. On Adult and Covertype the three values are comparable. <!-- src: results/sweeps_summary.md momentum -->
+Momentum 0.9 adds 2.64 points on chess and 1.39 on connect4 over plain gradient descent within the 50-epoch budget. It effectively multiplies the step size by up to 1/(1 − μ) = 10 along consistent gradient directions. On adult the three values are comparable. On covertype, momentum 0.5 and 0.9 are comparable and both above no momentum (80.35 ± 0.21 vs 81.03 ± 0.10 and 80.91 ± 0.14). <!-- src: results/sweeps_summary.md momentum -->
 
 ### 6.8 Output layer and loss
 
@@ -503,8 +503,8 @@ Momentum 0.9 adds 2.64 points on chess and 1.39 on Connect-4 over plain gradient
 
 *Figure 8. Softmax with cross-entropy vs the textbook's sigmoid units with squared error.*
 
-- **Results.** The textbook's sigmoid units with squared error are comparable on Adult and Covertype and slightly worse on Connect-4. On chess they are 1.94 points worse.
-- **Why chess suffers.** With squared error, the output error term contains the factor O(1 − O). That factor is small whenever an output unit is confidently wrong, so learning slows exactly where it is most needed. Cross-entropy cancels the factor (Err_j = T_j − O_j, Section 2.3). <!-- src: results/sweeps_summary.md, output -->
+- **Results.** The textbook's sigmoid units with squared error are comparable on adult, connect4 and covertype (differences of 0.09–0.53 points, within two standard deviations). On chess they are 1.94 points worse.
+- **A likely reason for chess.** With squared error, the output error term contains the factor O(1 − O). That factor is small whenever an output unit is confidently wrong, so learning slows where it is most needed, while cross-entropy cancels the factor (Err_j = T_j − O_j, Section 2.3). This mechanism is standard but was not measured here. <!-- src: results/sweeps_summary.md, output -->
 
 ### 6.9 L2 regularization
 
@@ -514,15 +514,15 @@ Momentum 0.9 adds 2.64 points on chess and 1.39 on Connect-4 over plain gradient
 
 *Figure 9. Test accuracy vs L2 strength (log scale; the leftmost point is λ = 0).*
 
-- **No dataset benefits clearly.** The best improvement is 0.22 points (Connect-4 at 10⁻⁵), within the noise.
-- **Strong penalties hurt.** At 10⁻², Covertype loses 8.29 points and Connect-4 7.24. These networks are small relative to their data and underfit rather than overfit, so constraining the weights only removes capacity they need.
-- **Early stopping** already provides the regularization that L2 would otherwise add. <!-- src: results/sweeps_summary.md, l2 -->
+- **No dataset benefits clearly.** The best improvement is 0.22 points (connect4 at 10⁻⁵), within the noise.
+- **Strong penalties hurt.** At 10⁻², covertype loses 8.29 points and connect4 7.24. This is consistent with these networks underfitting rather than overfitting (Section 6.10 shows underfitting on covertype), so that constraining the weights removes capacity they need.
+- **Early stopping** was active in every run and may already provide the regularization that L2 would otherwise add; this was not tested separately. <!-- src: results/sweeps_summary.md, l2 -->
 
 ### 6.10 Learning curves: overfitting and underfitting
 
 ![](results/figures/learning_curves.png){width=88%}
 
-*Figure 10. Training and validation loss (top) and accuracy (bottom) per epoch for the sanity config with early stopping off (100 epochs, seed 1). Compare the gap between the two lines: it opens early on Adult and stays closed on Covertype.*
+*Figure 10. Training and validation loss (top) and accuracy (bottom) per epoch for the sanity config with early stopping off (100 epochs, seed 1). Compare the gap between the two lines: it opens early on adult and stays closed on covertype.*
 
 | dataset | epoch of lowest validation loss | lowest validation loss | validation loss at epoch 100 | training loss at epoch 100 | training accuracy at 100 |
 |---|---|---|---|---|---|
@@ -533,16 +533,16 @@ Momentum 0.9 adds 2.64 points on chess and 1.39 on Connect-4 over plain gradient
 
 <!-- src: report/evidence/derived.md section C (from results/curves.csv) -->
 
-- **Adult overfits.** The validation loss is lowest at epoch 9 and rises from 0.303 to 0.339 by epoch 100, while the training loss keeps falling and training accuracy climbs to 88.03%. The network starts memorizing noise in the training rows. Early stopping with patience 5 stops near the minimum, which is why the sanity runs on Adult use only 14 epochs. <!-- src: report/evidence/derived.md section C; results/sanity.csv adult epochs 14 -->
-- **Covertype underfits.** Training and validation loss stay close together (0.422 vs 0.447 at epoch 100), and the lowest validation loss is reached only at epoch 83. A 1×64 network cannot represent the data well, and more epochs help only slowly. This is why the tuned Covertype network is larger (Section 6.11).
-- **Chess and Connect-4 lie between these.** Their training loss falls far below the validation loss, but the validation loss rises only slightly after its minimum.
+- **adult overfits.** The validation loss is lowest at epoch 9 and rises from 0.303 to 0.339 by epoch 100, while the training loss keeps falling and training accuracy climbs to 88.03%. This is the classic sign of overfitting: the network increasingly fits the training rows rather than the pattern behind them. The sanity run on adult (same seed, so the same first epochs) stopped at epoch 14, exactly the patience of 5 epochs after that minimum. <!-- src: report/evidence/derived.md section C; results/sanity.csv adult epochs 14 -->
+- **covertype underfits.** Training and validation loss stay close together (0.422 vs 0.447 at epoch 100), and the lowest validation loss is reached only at epoch 83. This suggests that a 1×64 network cannot represent the data well and that more epochs help only slowly, consistent with the larger tuned covertype network doing much better (Section 6.11).
+- **chess and connect4 lie between these.** Their training loss falls far below the validation loss, but the validation loss rises only slightly after its minimum.
 
 ### 6.11 Tuning and the winner's curse
 
 **Search procedure.** For each sweep dataset, a 16-configuration grid was built around the sweep results: the top-2 values, by mean *validation* accuracy, of hidden width, depth, learning rate and batch size.
 - **Fixed factors.** Activation, momentum, output layer and L2 kept their sanity value unless another value was at least 0.1 points better in validation accuracy.
-- **Covertype extras.** Covertype_200k also tried 2×128 and 3×128 networks with up to 200 epochs and 2×256 with up to 100.
-- **Cost cap.** Every Covertype candidate had to satisfy parameters × maximum epochs ≤ 8.4 million, so that the winner's 5-fold CV on all 581k rows stayed within the time budget. This excluded 3×256. <!-- src: README.md Part B; scripts/run_tuning.py -->
+- **covertype extras.** covertype_200k also tried 2×128 and 3×128 networks with up to 200 epochs and 2×256 with up to 100.
+- **Cost cap.** Every covertype candidate had to satisfy parameters × maximum epochs ≤ 8.4 million, so that the winner's 5-fold CV on all 581k rows stayed within the time budget. This excluded 3×256. <!-- src: README.md Part B; scripts/run_tuning.py -->
 - **Selection.** The configuration with the highest validation accuracy (seed 1) won and was rerun with seeds 2 and 3.
 
 | dataset | tuned config (changes from sanity) | parameters | test % tuned (3 seeds) | test % sanity | Δ points |
@@ -554,13 +554,13 @@ Momentum 0.9 adds 2.64 points on chess and 1.39 on Connect-4 over plain gradient
 
 <!-- src: results/tuned_configs.csv (config, params, test_acc_mean, test_acc_std, sanity_test_acc_mean, sanity_test_acc_std, improvement_points); README.md Part B table -->
 
-- **Covertype** gains 11.31 points, combining the sweep's three useful directions: depth, tanh, and a larger batch that allows more epochs per unit of time.
-- **Connect-4** gains 1.17 points.
-- **Adult** is unchanged: +0.01 is far below the noise, as the flat sweeps predicted. <!-- src: results/tuned_configs.csv improvement_points -->
+- **covertype** gains 11.31 points. The winner combines the two largest single-factor gains on covertype, depth and tanh, with batch 128 (the second-best batch size in the sweep).
+- **connect4** gains 1.17 points.
+- **adult** is unchanged: +0.01 is far below the noise, as the flat sweeps predicted. <!-- src: results/tuned_configs.csv improvement_points -->
 
-**Chess got worse, and the reason is instructive.** The chess grid winner reached 100% validation accuracy on seed 1, but its seed-1 validation split has only 224 rows: one lucky split. <!-- src: results/tuning.csv chess confirm seed 1 val_acc 1.000000; README.md Part B (224-row validation split) -->
+**The tuned chess config got worse, and the reason is instructive.** The chess grid winner reached 100% validation accuracy on seed 1, but its seed-1 validation split has only 224 rows: one lucky split. <!-- src: results/tuning.csv chess confirm seed 1 val_acc 1.000000; 224 = round(0.1 × 2,237 training rows, results/dataset_stats.csv), src/main.cpp (llround) -->
 - **Over three seeds,** its mean validation accuracy is 98.81%, *identical* to the sanity config's 98.81% (0.988095 for both), and its test accuracy is lower. <!-- src: results/tuned_configs.csv chess val_acc_mean 0.988095; sanity val mean 0.988095 computed from results/sweeps.csv (hidden_units=64, chess, 3 seeds) -->
-- **The winner's curse.** When many configurations are compared on a small validation set, the best-looking one is partly selected for its noise. The 5-fold CV confirms the result (98.18% tuned vs 98.97% sanity, Section 5.3).
+- **The winner's curse.** When many configurations are compared on a small validation set, the best-looking one is partly selected for its noise; this result is consistent with that. The 5-fold CV confirms the result (98.18% tuned vs 98.97% sanity, Section 5.3).
 - **Remedies.** A larger validation set, or averaging the validation score over several seeds before choosing, would avoid it.
 - **Honest reporting.** The tuned chess config is reported as it is, since it was chosen without looking at the test set.
 
@@ -587,21 +587,21 @@ All CPU timings are single-threaded, on an Intel Core i7-14700K under WSL2 (Linu
 
 ![](results/figures/scaling.png){width=88%}
 
-*Figure 11. Training time and peak memory against the number of rows (top, log-log, with a dashed line of slope 1) and the number of parameters (bottom). Time follows the line in both; memory follows the rows but not the parameters.*
+*Figure 11. Training time and peak memory against the number of rows (top, log-log; the time panel has a dashed line of slope 1) and the number of parameters (bottom). Time follows the slope-1 line in the rows panel and rises steadily with the parameters; memory follows the rows but not the parameters.*
 
-**Rows.** The row experiments train on all rows of the Covertype subsamples, sanity architecture, exactly 10 epochs, no validation split. The cost per row is constant (0.42–0.44 µs per row per epoch), so time grows linearly in the number of rows, as the algorithm predicts (Section 2.8). <!-- src: report/evidence/derived.md section B; scripts/run_bench.py (10 epochs, val-frac 0) -->
+**Rows.** The row experiments train on all rows of the covertype subsamples, sanity architecture, exactly 10 epochs, no validation split. The cost per row is constant (0.42–0.44 µs per row per epoch), so time grows linearly in the number of rows, as the algorithm predicts (Section 2.8). <!-- src: report/evidence/derived.md section B; scripts/run_bench.py (10 epochs, val-frac 0) -->
 
-**Parameters.** Over a 64× range in parameters, time per epoch grows by 46×. The small networks are less efficient per parameter: a layer narrower than the kernel's 16-wide register tile cannot fill it. <!-- src: report/evidence/derived.md section B: 20.2 → 930.7 ms/epoch, 999 → 63,495 params -->
+**Parameters.** Over a 64× range in parameters, time per epoch grows by 46×. Per parameter, the small networks are slower; a likely reason is fixed per-call overhead that small layers cannot amortize. <!-- src: report/evidence/derived.md section B: 20.2 → 930.7 ms/epoch, 999 → 63,495 params -->
 
 **Memory follows the data, not the model.** Peak memory is flat at 98.5–98.7 MB from 999 to 63,495 parameters. Even the largest network's weights, gradients and momentum buffers take only 761,940 bytes, about 0.76 MB (63,495 parameters × 3 arrays × 4 bytes). <!-- src: report/evidence/derived.md section B; arithmetic 63,495 × 12 bytes -->
 - **Where it goes.** Memory grows with the rows (14.7 MB at 10k, 560.5 MB at 581k): the raw CSV table, the encoded matrix and the labels.
-- **Why the row runs double it.** They pass the same file as test set, so the data is loaded and encoded twice. That gives about 1 KB per row in these runs.
+- **Why the row runs double it.** They pass the same file as test set, so the data is loaded and encoded twice. That gives about 1 KB per row in these runs (560.5 MB / 581,012 rows ≈ 1,011 bytes).
 
 ### 7.2 A denormal slowdown, found and not applied
 
-**What was seen.** While estimating the sweep runtime, batch-1 training with momentum on the one-hot datasets turned out to be much slower per row than on Covertype.
-- **Cause.** With one-hot inputs, most weights get a zero gradient on any single example, so their momentum velocity decays geometrically (v ← 0.9 v). It ends up in the subnormal floating-point range, where x86 arithmetic is very slow.
-- **Test.** Enabling flush-to-zero / denormals-are-zero through a preloaded shim made batch-1 training 9.2× faster on Connect-4 and 8.6× faster on Adult, with byte-identical weights on those runs. Without momentum there is no slowdown. <!-- src: README.md, Part A, "Denormal slowdown" paragraph -->
+**What was seen.** While estimating the sweep runtime, batch-1 training with momentum on the one-hot datasets turned out to be much slower per row than on covertype.
+- **Likely cause.** With one-hot inputs, most weights get a zero gradient on any single example, so their momentum velocity decays geometrically (v ← 0.9 v) into the subnormal floating-point range, where x86 arithmetic is very slow. The test below is consistent with this: the slowdown needs momentum and disappears when subnormals are flushed to zero.
+- **Test.** Batch 1, 2 epochs, median of 3. Enabling flush-to-zero / denormals-are-zero through a preloaded shim made training 8.73× faster on connect4 (2,188.8 → 250.7 ms) and 8.72× faster on adult (1,295.4 → 148.6 ms), with byte-identical weights. Without momentum the difference is 1.00× and 1.04×, also with byte-identical weights. <!-- src: report/evidence/denormal_ftz.txt -->
 
 **Why it was not applied.** Flushing subnormals to zero is not guaranteed to give bit-identical results in general, and the bit-identical CPU baseline is what the GPU's exact mode (Section 9) is compared against. The finding is reported, and the batch-1 timings in the sweeps include it. It affects only time, never accuracy.
 
@@ -619,8 +619,8 @@ All CPU timings are single-threaded, on an Intel Core i7-14700K under WSL2 (Linu
 
 These are peak resident memory in MB, averaged over the 5 CV folds.
 - **Not a like-for-like comparison.** The scikit-learn numbers are the *whole Python process*: the interpreter, NumPy, pandas and the encoded data, not only the model.
-- **Within that caveat,** fnn's peak is 3.7–18.4× smaller than scikit-learn's MLP on the same data. The gap is largest on the small datasets, where the interpreter's fixed cost dominates. <!-- src: report/evidence/derived.md section D, last column -->
-- **Against the decision tree,** fnn uses more memory on the categorical datasets (dense one-hot floats vs integer category codes) and less on Covertype.
+- **Within that caveat,** fnn's peak is 3.7–18.4× smaller than scikit-learn's MLP on the same data. The gap is largest on the small datasets, consistent with a fixed cost of the Python process (scikit-learn's peak is never below 163 MB, even on 3,196-row chess). <!-- src: report/evidence/derived.md section D, last column -->
+- **Against the decision tree,** fnn uses more memory on the categorical datasets and less on covertype. A likely reason is that fnn stores dense one-hot floats where the tree stores integer category codes.
 
 
 ## 8. Comparison with other classifiers
@@ -638,15 +638,33 @@ These are peak resident memory in MB, averaged over the 5 CV folds.
 
 ### 8.2 Accuracy
 
-| dataset | fnn sanity | fnn tuned | dtree best | dtree val-tuned | sk MLP | LogReg | NB | k-NN | RF | sk DT |
-|---|---|---|---|---|---|---|---|---|---|---|
-| mushroom | **100.00** | **100.00** | **100.00** | **100.00** | 99.86 | **100.00** | 95.27 | **100.00** | **100.00** | **100.00** |
-| chess | 98.97 | 98.18 | 99.56 | 99.44 | 98.59 | 96.46 | 87.70 | 93.34 | 99.22 | **99.59** |
-| connect4 | 83.48 | 83.97 | 78.16 | 78.03 | **84.17** | 75.71 | 72.15 | 72.94 | 83.00 | 76.25 |
-| adult | 85.72 | 85.81 | 81.68 | **85.98** | 85.69 | 85.23 | 82.71 | 83.48 | 85.40 | 81.43 |
-| covertype_50k | 77.64 | 86.15 | 82.60 | 82.14 | 86.85 | 72.47 | 65.72 | 83.17 | **87.59** | 82.11 |
-| covertype_200k | 80.82 | 92.08 | 90.36 | 90.35 | 92.71 | 72.33 | 65.44 | 89.24 | **92.77** | 89.84 |
-| covertype | 81.87 | 95.07 | 94.36 | 94.35 | 95.25 | 72.47 | 65.44 | 92.89 | **95.53** | 93.87 |
+| classifier | mushroom | chess | connect4 | adult |
+|---|---|---|---|---|
+| fnn (sanity) | **100.00** | 98.97 | 83.48 | 85.72 |
+| fnn (tuned) | **100.00** | 98.18 | 83.97 | 85.81 |
+| dtree (best) | **100.00** | 99.56 | 78.16 | 81.68 |
+| dtree val-tuned | **100.00** | 99.44 | 78.03 | **85.98** |
+| sklearn MLP | 99.86 | 98.59 | **84.17** | 85.69 |
+| logistic regression | **100.00** | 96.46 | 75.71 | 85.23 |
+| naive Bayes | 95.27 | 87.70 | 72.15 | 82.71 |
+| k-NN (k = 5) | **100.00** | 93.34 | 72.94 | 83.48 |
+| random forest | **100.00** | 99.22 | 83.00 | 85.40 |
+| sklearn tree, Gini | **100.00** | **99.59** | 76.25 | 81.43 |
+
+<!-- src: results/comparison_table.csv test_acc_mean (×100) -->
+
+| classifier | covertype_50k | covertype_200k | covertype |
+|---|---|---|---|
+| fnn (sanity) | 77.64 | 80.82 | 81.87 |
+| fnn (tuned) | 86.15 | 92.08 | 95.07 |
+| dtree (best) | 82.60 | 90.36 | 94.36 |
+| dtree val-tuned | 82.14 | 90.35 | 94.35 |
+| sklearn MLP | 86.85 | 92.71 | 95.25 |
+| logistic regression | 72.47 | 72.33 | 72.47 |
+| naive Bayes | 65.72 | 65.44 | 65.44 |
+| k-NN (k = 5) | 83.17 | 89.24 | 92.89 |
+| random forest | **87.59** | **92.77** | **95.53** |
+| sklearn tree, Gini | 82.11 | 89.84 | 93.87 |
 
 <!-- src: results/comparison_table.csv test_acc_mean (×100); standard deviations in results/comparison_table.md -->
 
@@ -682,24 +700,24 @@ These are peak resident memory in MB, averaged over the 5 CV folds.
 
 <!-- src: report/evidence/derived.md section D -->
 
-- **Covertype and Connect-4** depend on interactions between attributes: elevation together with soil type and wilderness area; the arrangement of pieces on the board. A linear model cannot represent these, and the hidden layer gains 8–23 points.
-- **Adult and Mushroom** are almost linearly separable in their one-hot encoding. A hidden layer adds little there, which matches the flat hidden-unit sweep on Adult (Section 6.2).
-- **More data, larger gain.** On Covertype the gain grows with the amount of data (+13.68 at 50k rows, +22.60 at 581k). A network needs data to learn interactions, while logistic regression stays at 72% regardless. <!-- src: report/evidence/derived.md section D -->
+- **covertype and connect4.** The hidden layer gains 8–23 points. This is consistent with these classes depending on interactions between attributes (plausibly elevation together with soil type and wilderness area; the arrangement of pieces on the board), which a linear model cannot represent.
+- **adult and mushroom.** A hidden layer adds little. The mushroom dataset is linearly separable in its one-hot encoding (logistic regression reaches 100%). On adult a linear model is nearly as good as the network (85.23% vs 85.81%), which matches the flat hidden-unit sweep (Section 6.2).
+- **More data, larger gain.** On covertype the gain grows with the amount of data (+13.68 at 50k rows, +22.60 at 581k). Logistic regression stays at 72% regardless, while the network keeps improving with more rows. <!-- src: report/evidence/derived.md section D -->
 
 **FNN against trees and forests.**
-- **Connect-4.** The tuned network is comparable to scikit-learn's MLP and to the random forest (83.97, 84.17, 83.00) and clearly above every single tree. Its macro-F1 (0.6785) is the highest of all classifiers, meaning it handles the rare draw class better than the forest (0.6303). <!-- src: results/comparison_table.md connect4 rows -->
-- **Covertype.** The tuned network beats both single trees (95.07 vs 94.36 and 93.87). It is slightly below the random forest (95.53) and comparable to scikit-learn's MLP (95.25).
-- **Chess.** The trees win (99.56–99.59 vs 98.97 for fnn's sanity config). Chess positions are decided by a few attribute tests, which a tree represents directly.
-- **Adult.** The validation-tuned tree, both fnn configs, scikit-learn's MLP and the random forest span only 85.40–85.98%, about two standard deviations: comparable.
+- **connect4.** The tuned network is comparable to scikit-learn's MLP and to the random forest (83.97, 84.17, 83.00) and clearly above every single tree. Its macro-F1 (0.6785) is the highest of all classifiers, which suggests it handles the rare draw class better than the forest (0.6303); per-class scores were not recorded. <!-- src: results/comparison_table.md connect4 rows -->
+- **covertype.** The tuned network beats both single trees (95.07 vs 94.36 and 93.87). It is slightly below the random forest (95.53) and comparable to scikit-learn's MLP (95.25).
+- **chess.** The trees are higher (99.56–99.59 vs 98.97 for fnn's sanity config), but the gap to the sanity config is within about two standard deviations (± 0.32–0.42), so they are comparable; the tuned fnn (98.18 ± 1.08) is lower. One plausible reason trees do well here is that a chess endgame label may be decided by a few attribute tests, which a tree represents directly; this was not tested.
+- **adult.** The validation-tuned tree, both fnn configs, scikit-learn's MLP and the random forest span only 85.40–85.98%, about two standard deviations: comparable.
 
-**Cost and benefit of tuning.** Tuning made the Covertype network 13.20 points more accurate in CV but 28.6× slower to train (132.50 s vs 4.64 s per fold). On Connect-4 it bought 0.49 points for a 19× longer training, on Adult 0.09 points for 22×, and on chess it lost 0.79 points. <!-- src: report/evidence/derived.md section A (train s and test acc, sanity vs tuned); ratios are quotients of those columns -->
-- **Against the tree.** The decision tree trains 38–488× faster than the tuned network on every dataset. Its validation-tuned version is *more* accurate on chess (+1.26 points) and Adult (+0.17), equal on Mushroom, and less accurate on Connect-4 (−5.94), Covertype_50k (−4.01), Covertype_200k (−1.73) and full Covertype (−0.72). <!-- src: report/evidence/derived.md section D, "fnn tuned fit time / dtree (best) fit time"; results/comparison_table.csv test_acc_mean, dtree_tuned vs fnn_tuned -->
-- **Recommendation.** When training time matters, a tree is the better tool on the categorical datasets. The network pays off on data with many interacting continuous attributes and enough rows: Covertype.
+**Cost and benefit of tuning.** Tuning made the covertype network 13.20 points more accurate in CV but 28.6× slower to train (132.50 s vs 4.64 s per fold). On connect4 it bought 0.49 points for a 19× longer training, on adult 0.09 points for 22×, and on chess it lost 0.79 points. <!-- src: report/evidence/derived.md section A (train s and test acc, sanity vs tuned); ratios are quotients of those columns -->
+- **Against the tree.** The decision tree trains 38–488× faster than the tuned network on every dataset. Its validation-tuned version is *more* accurate on chess (+1.26 points) and adult (+0.17), equal on mushroom, and less accurate on connect4 (−5.94), covertype_50k (−4.01), covertype_200k (−1.73) and full covertype (−0.72). <!-- src: report/evidence/derived.md section D, "fnn tuned fit time / dtree (best) fit time"; results/comparison_table.csv test_acc_mean, dtree_tuned vs fnn_tuned -->
+- **Recommendation.** When training time matters, a tree is the better tool on the categorical datasets. In these experiments the network paid off on covertype, the dataset with the most rows and continuous attributes.
 
 **fnn against scikit-learn's MLP.**
 - **Small architectures.** fnn trains the 1×64 sanity network 4.3–7.2× faster per epoch (Section 5.2).
-- **Wide layers.** For the tuned 3×128 tanh network on full Covertype, scikit-learn is faster: 96.61 s vs 132.50 s per fold, 1.5× per epoch. Its single-threaded OpenBLAS matrix product beats fnn's kernels at 128-wide layers with batch 128, and tanh costs fnn 25% more time than ReLU. <!-- src: results/comparison_table.csv covertype fit_ms_mean (sk_mlp, fnn_tuned); README.md Findings ("1.5× faster per epoch", "tanh adds 25%") -->
-- **Where the time goes.** Section 9.7's CPU kernel breakdown shows the cause: the backpropagation product `matmul_a_bt` takes 46.7% of fnn's CPU epoch at these shapes. <!-- src: report/evidence/derived.md section G, "CPU: matmul_a_bt" line -->
+- **Wide layers.** For the tuned 3×128 tanh network on full covertype, scikit-learn is faster: 96.61 s vs 132.50 s per CV fold. With both trained for exactly 3 epochs on the same 406,708 rows, scikit-learn takes 1,638.6 ms per epoch and fnn 2,108.6 ms, 1.29× more. tanh accounts for part of this: the same fnn network with ReLU takes 1,783.5 ms (tanh costs 18% more). A likely further reason is that scikit-learn's matrix products come from OpenBLAS, which is tuned for these shapes. <!-- src: results/comparison_table.csv covertype fit_ms_mean (sk_mlp, fnn_tuned); report/evidence/epoch_time_fnn_vs_sklearn.txt (median of 3) -->
+- **Where the time goes.** Section 9.7's CPU kernel breakdown is consistent with this: the backpropagation product `matmul_a_bt` takes 46.7% of fnn's CPU epoch at these shapes. <!-- src: report/evidence/derived.md section G, "CPU: matmul_a_bt" line -->
 
 ## 9. CUDA implementation (extra credit)
 
@@ -764,7 +782,7 @@ These are peak resident memory in MB, averaged over the 5 CV folds.
 
 <!-- src: report/evidence/test_fmath.txt (rows 1-2); report/evidence/test_cuda.txt FMATH_CUDA lines (rows 3-6); percentages = differing / 4,294,967,296 -->
 
-**An instructive detail.** The first port of `expf` differed from libm on exactly 2 of the 4.3 billion inputs. When compiling glibc, GCC had fused the multiplication InvLn2N·x into *both* of its uses, a decision visible only through the exhaustive comparison. Once that was spelled out, all inputs agreed. <!-- src: GPU_DESIGN.md, "exp and tanh are the same functions on both sides" -->
+**An instructive detail.** The first port of `expf` rounded the product InvLn2N·x before using it. It differs from libm on exactly 2 of the 4.3 billion inputs (first at 0x1.04845ep+5). Fusing that product into both of its uses, as GCC evidently did when compiling glibc, makes all inputs agree; only the exhaustive comparison revealed it. <!-- src: report/evidence/expf_first_port.txt (report/expf_first_port.cpp rebuilds the first variant) -->
 
 **Not covered.** The loss values use `log` in double precision. They never enter the weights; they are only printed and used for early stopping. They could therefore differ in the last bits, and the exactness tests use a fixed number of epochs.
 
@@ -789,36 +807,48 @@ These are peak resident memory in MB, averaged over the 5 CV folds.
 
 <!-- src: report/evidence/test_cuda.txt, "GPU RESULTS" block -->
 
-- **The four exact configurations** cover ReLU, tanh, softmax, sigmoid output, momentum and L2. Exact mode is therefore byte-identical across every operation the network uses.
-- **Fast mode's Connect-4 drift.** In fast mode, Connect-4's 3×256 network drifts furthest from the CPU (6.4 × 10⁻³ after 5 epochs), because small rounding differences compound through three wide layers. Test accuracy is still unchanged.
+- **The four exact configurations** cover ReLU, tanh, softmax, sigmoid output, momentum and L2; the textbook and NumPy checks add sigmoid hidden units, case updating and full-batch training. Every operation type of the network was exercised in exact mode at least once, which is strong evidence, but not proof, that it is bit-exact in general.
+- **Fast mode's connect4 drift.** In fast mode, connect4's 3×256 network drifts furthest from the CPU (6.4 × 10⁻³ after 5 epochs), plausibly because small rounding differences compound through three wide layers. Test accuracy is still unchanged.
 - **Memory checking** could not run under WSL2. It is scheduled for the Jetson [TODO: Jetson memcheck result]. <!-- src: report/evidence/test_cuda.txt (connect4 fast max |dw| 0.00638); results/tuned_configs.csv (configs) -->
 
 ### 9.5 End-to-end results on the RTX 4070
 
 **Protocol.** Each dataset's tuned configuration is trained for exactly 10 epochs without early stopping, so that CPU and GPU do the same work. Times are the median of 3 repetitions. <!-- src: scripts/run_gpu_bench.py (e2e: 10 epochs, patience 0, 3 reps) -->
 
-| dataset | CPU train ms | GPU train ms | GPU + init + upload ms | speedup (train) | speedup (incl.) | GPU `--exact` ms | test % CPU / GPU fast / GPU exact |
-|---|---|---|---|---|---|---|---|
-| mushroom | 24 | 163 | 320 | 0.15 | 0.07 | 174 | 100.00 / 100.00 / 100.00 |
-| chess | 163 | 387 | 534 | 0.42 | 0.31 | 402 | 97.91 / 98.33 / 97.91 |
-| connect4 | 5,869 | 1,154 | 1,313 | 5.08 | 4.47 | 1,237 | 79.03 / 78.86 / 79.03 |
-| adult | 525 | 320 | 468 | 1.64 | 1.12 | 340 | 85.69 / 85.69 / 85.69 |
-| covertype_50k | 1,704 | 644 | 799 | 2.65 | 2.13 | 675 | 77.19 / 77.19 / 77.19 |
-| covertype_200k | 5,294 | 2,559 | 2,714 | 2.07 | 1.95 | 2,711 | 85.23 / 85.23 / 85.23 |
-| covertype | 19,825 | 7,339 | 7,509 | 2.70 | 2.64 | 7,939 | 90.82 / 90.81 / 90.82 |
+| dataset | CPU train ms | GPU train ms | GPU + init + upload ms | speedup (train) | speedup (incl.) | GPU exact ms |
+|---|---|---|---|---|---|---|
+| mushroom | 24 | 163 | 320 | 0.15 | 0.07 | 174 |
+| chess | 163 | 387 | 534 | 0.42 | 0.31 | 402 |
+| connect4 | 5,869 | 1,154 | 1,313 | 5.08 | 4.47 | 1,237 |
+| adult | 525 | 320 | 468 | 1.64 | 1.12 | 340 |
+| covertype_50k | 1,704 | 644 | 799 | 2.65 | 2.13 | 675 |
+| covertype_200k | 5,294 | 2,559 | 2,714 | 2.07 | 1.95 | 2,711 |
+| covertype | 19,825 | 7,339 | 7,509 | 2.70 | 2.64 | 7,939 |
 
 <!-- src: report/evidence/derived.md section E (from results/gpu_BLACK-OUT.csv, run=full, median of 3) -->
 
-- **Small, narrow problems are slower on the GPU.** Mushroom (1×64, batch 32) and chess (2×128, batch 8) each run only a few thousand tiny matrix products per epoch, and each costs a kernel launch.
-- **Wider networks with larger batches win.** Connect-4's 3×256 network gains 5.08×, and Covertype 2.07–2.70×.
-- **Fixed costs.** CUDA context creation adds a fixed cost: median 148.4 ms over all 42 GPU runs. That matters for the small datasets and not for full Covertype (2.70× vs 2.64×). <!-- src: report/evidence/derived.md section E, "GPU init_ms over all 42 GPU runs" -->
+| dataset | test % CPU | test % GPU fast | test % GPU exact |
+|---|---|---|---|
+| mushroom | 100.00 | 100.00 | 100.00 |
+| chess | 97.91 | 98.33 | 97.91 |
+| connect4 | 79.03 | 78.86 | 79.03 |
+| adult | 85.69 | 85.69 | 85.69 |
+| covertype_50k | 77.19 | 77.19 | 77.19 |
+| covertype_200k | 85.23 | 85.23 | 85.23 |
+| covertype | 90.82 | 90.81 | 90.82 |
+
+<!-- src: report/evidence/derived.md section E (from results/gpu_BLACK-OUT.csv, run=full, median of 3) -->
+
+- **Small, narrow problems are slower on the GPU.** mushroom (1×64, batch 32) and chess (2×128, batch 8) run only small matrix products, each costing a kernel launch; the batch × width sweep below supports launch overhead as the cause.
+- **Wider networks with larger batches win.** connect4's 3×256 network gains 5.08×, and covertype 2.07–2.70×.
+- **Fixed costs.** CUDA context creation adds a fixed cost: median 148.4 ms over all 42 GPU runs. That matters for the small datasets and not for full covertype (2.70× vs 2.64×). <!-- src: report/evidence/derived.md section E, "GPU init_ms over all 42 GPU runs" -->
 - **Exact mode is nearly free:** 3.8–8.2% slower than fast mode. <!-- src: report/evidence/derived.md section E, exact/fast column (1.038–1.082) -->
-- **Accuracy.** Exact mode reproduces the CPU's test accuracy on every dataset. Fast mode differs on chess and Connect-4, as expected of a mode that is not bit-exact.
-- **GPU memory.** Peak device memory is modest: 132.0 MB for full Covertype. The CUDA runtime adds about 100 MB of host memory (e.g. 274.6 → 376.7 MB peak RSS on full Covertype). <!-- src: report/evidence/derived.md section E, GPU peak MB, CPU/GPU peak RSS MB -->
+- **Accuracy.** Exact mode reproduces the CPU's test accuracy on every dataset. Fast mode differs on chess and connect4, as expected of a mode that is not bit-exact.
+- **GPU memory.** Peak device memory is modest: 132.0 MB for full covertype. The CUDA runtime adds about 100 MB of host memory (e.g. 274.6 → 376.7 MB peak RSS on full covertype). <!-- src: report/evidence/derived.md section E, GPU peak MB, CPU/GPU peak RSS MB -->
 
 ### 9.6 Where the GPU wins: batch size × layer width
 
-The sweep below measures milliseconds per epoch on Covertype_200k with one hidden layer, 3 epochs, median of 3. Each cell is CPU / GPU (speedup): <!-- src: scripts/run_gpu_bench.py (sweep: 3 epochs, 3 reps) -->
+The sweep below measures milliseconds per epoch on covertype_200k with one hidden layer, 3 epochs, median of 3. Each cell is CPU / GPU (speedup): <!-- src: scripts/run_gpu_bench.py (sweep: 3 epochs, 3 reps) -->
 
 | hidden | batch 8 | batch 32 | batch 128 | batch 512 | batch 2048 |
 |---|---|---|---|---|---|
@@ -833,14 +863,14 @@ The sweep below measures milliseconds per epoch on Covertype_200k with one hidde
 
 *Figure 13. Milliseconds per epoch vs batch size, CPU (dashed) and GPU (solid), one panel per hidden width. Look where the lines cross: the crossover moves to smaller batches as the layer gets wider.*
 
-**At batch 8, the GPU's time hardly depends on the width** (1,648–1,832 ms per epoch for 16–256 units). It is the cost of about 17,500 steps per epoch times about 20 kernel launches per step, not of arithmetic. <!-- src: GPU_DESIGN.md, "Why small batches cannot use the GPU well" -->
-- **Why so slow.** Each kernel has only a few hundred numbers to process and occupies one of the 46 multiprocessors, while the CPU runs the same small loops from its L1 cache with no launch cost.
+**At batch 8, the GPU's time hardly depends on the width** (1,648–1,832 ms per epoch for 16–256 units). This is consistent with the time being dominated by about 17,500 steps per epoch (140,000 rows / 8) times about 20 kernel launches per step, not by arithmetic. <!-- src: GPU_DESIGN.md, "Why small batches cannot use the GPU well"; results/dataset_stats.csv covertype_200k train_rows 140000 -->
+- **Likely reason.** At batch 8 each kernel has only a few hundred to a few thousand numbers to process, too few to occupy the 46 multiprocessors, while the CPU runs the same small loops with no launch cost.
 - **Batch and width both multiply the work per kernel.** The GPU wins once their product is large enough: at batch 2048 with 64 units (batch 512 is break-even, 0.96×), from batch 128 with 256 units, and from batch 32 with 1,024 units. With batch 2048 and 1,024 units it is 24.63× faster.
-- **The CPU is nearly flat in batch size.** Its time per epoch depends almost only on the width.
+- **The CPU is nearly flat in batch size up to 512.** Its time per epoch then depends mostly on the width; at 1,024 units and batch 2048 it rises (939 ms at batch 32 to 1,571 ms at 2048).
 
 ### 9.7 Kernel breakdown and GEMM efficiency
 
-One epoch of the tuned Covertype configuration (3×128 tanh, batch 128) was timed per operation. On the GPU, cudaEvents around each operation measure its execution time; on the CPU, wall time. <!-- src: results/tuned_configs.csv covertype_200k; scripts/run_gpu_bench.py kernels() -->
+One epoch of the tuned covertype configuration (3×128 tanh, batch 128) was timed per operation. On the GPU, cudaEvents around each operation measure its execution time; on the CPU, wall time. <!-- src: results/tuned_configs.csv covertype_200k; scripts/run_gpu_bench.py kernels() -->
 
 | operation | CPU ms | GPU ms | GPU GFLOP/s |
 |---|---|---|---|
@@ -861,8 +891,8 @@ One epoch of the tuned Covertype configuration (3×128 tanh, batch 128) was time
 
 *Figure 14. Left: time per operation in one epoch, CPU vs GPU (log scale). Right: GFLOP/s of fnn's tiled GEMM vs cuBLAS SGEMM, at the network's shapes and on large square matrices, with the FP32 peak as a dotted line.*
 
-- **The three GEMMs** take 62.3% of the GPU's operation time and run at 146–218 GFLOP/s, under 1% of the 30.7 TFLOP/s peak. At these shapes each call lasts about 10–16 µs and is latency-bound. <!-- src: report/evidence/derived.md section G -->
-- **Small element-wise kernels cost as much as a GEMM.** The bias gradient (one thread per column) and the SGD update (4 launches per step) take 28.7 and 29.1 ms, as much as a matrix product. These would be the first targets for kernel fusion or CUDA graphs.
+- **The three GEMMs** take 62.3% of the GPU's operation time and run at 146–218 GFLOP/s, under 1% of the 30.7 TFLOP/s peak. At these shapes each call lasts about 9–16 µs, consistent with being limited by latency rather than arithmetic. <!-- src: report/evidence/derived.md section G (GEMM micro-benchmark, fnn_tiled at the network shapes: 0.00944–0.01593 ms) -->
+- **Small element-wise kernels cost as much as a GEMM.** The bias gradient (one thread per column) and the SGD update (8 launches per step: weights and biases of 4 layers) take 28.7 and 29.1 ms, comparable to the backprop matrix product (43.2 ms). These would be the first targets for kernel fusion or CUDA graphs.
 - **On the CPU,** the unfused A·Bᵀ product alone is 46.7% of the epoch.
 
 **GEMM against cuBLAS** (`bench/gemm_bench`; cuBLAS is used only in this micro-benchmark, never in `fnn_cuda`):
@@ -878,18 +908,18 @@ One epoch of the tuned Covertype configuration (3×128 tanh, batch 128) was time
 <!-- src: report/evidence/derived.md section G, GEMM micro-benchmark (fwd_in, fwd_hid, fwd_out, square_1024, square_4096 rows) -->
 
 - **At the network's own shapes, both are latency-bound.** cuBLAS is at most 2.5× faster (2.53× on the 128×128 gradient shape in the CSV), and on the first layer it is slower.
-- **On large matrices,** cuBLAS reaches 74.2% of peak against 22.7% for the simple 4×4 register tile. Closing that gap would take double-buffered shared memory, vectorized loads, larger register tiles and tensor cores. It would barely change training time here, because the products are small. <!-- src: report/evidence/derived.md section G, GEMM micro-benchmark -->
+- **On large matrices,** cuBLAS reaches 74.2% of peak against 22.7% for the simple 4×4 register tile. Closing that gap would likely take double-buffered shared memory, vectorized loads, larger register tiles and tensor cores. It would probably change training time little here, because the products are small. <!-- src: report/evidence/derived.md section G, GEMM micro-benchmark -->
 
 ### 9.8 Jetson Orin Nano
 
 The final GPU runs are made on the department's Jetson Orin Nano boards, following `LAB_RUN.md`. The board has no internet access: the code arrives as a git bundle and the data as a tarball of the processed CSVs. Everything is built on the board, and the tests and benchmarks need only the Python standard library.
 
-**Machine.** [TODO: Jetson] hostname, JetPack/L4T release, CUDA version (expected 13.x), g++ version, power mode (`nvpmodel -q`; expected 25 W), CPU and GPU clocks, and `free -h` before the runs. These come from `results/lab_machine_<host>.txt` and `results/gpu_machine_<host>.txt`. <!-- src: LAB_RUN.md (expected CUDA 13.x, 25 W, 7.4 GB) -->
+**Machine.** [TODO: Jetson] hostname, JetPack/L4T release, CUDA version, g++ version, power mode (`nvpmodel -q`), CPU and GPU clocks, and `free -h` before the runs [TODO: Jetson, confirm on the board: CUDA version, power mode]. These come from `results/lab_machine_<host>.txt` and `results/gpu_machine_<host>.txt`.
 
 **What is different about the Jetson.**
-- **Shared memory.** CPU and GPU share the same physical RAM (7.4 GB on the boards used previously). "Uploading" the data is a memory-to-memory copy, and host and device memory come out of the same pool (`integrated=1` in the SUMMARY line). <!-- src: GPU_DESIGN.md, "What crosses the bus"; README.md GPU build section ("Jetson") -->
-- **Smaller GPU and CPU.** The GPU (compute capability 8.7) has far fewer multiprocessors and lower clocks than the RTX 4070, and the CPU cores are slower than the desktop's.
-- **Libm.** The board's glibc (2.39) has a different `tanhf`. Because `fnn` uses its own `fmath.h` on every machine, the exact mode is still expected to match the CPU bit for bit there. `make test-cuda` checks this.
+- **Shared memory.** CPU and GPU share the same physical RAM [TODO: Jetson, confirm on the board: amount of RAM, from `free -h`]. "Uploading" the data is a memory-to-memory copy, and host and device memory come out of the same pool (`integrated=1` in the SUMMARY line). <!-- src: GPU_DESIGN.md, "What crosses the bus"; README.md GPU build section ("Jetson") -->
+- **Smaller GPU and CPU.** The GPU (compute capability 8.7) is expected to have fewer multiprocessors and lower clocks than the RTX 4070, and slower CPU cores than the desktop [TODO: Jetson, confirm on the board: SM count, clocks and peak GFLOP/s from the `GPU` line, CPU model].
+- **Libm.** The board's glibc [TODO: Jetson, confirm on the board: glibc version, `ldd --version`] may have a different `tanhf`. Because `fnn` uses its own `fmath.h` on every machine, the exact mode is still expected to match the CPU bit for bit there. `make test-cuda` checks this.
 
 **Correctness on the Jetson.** [TODO: Jetson] results of `make test-offline` and `make test-cuda`:
 - the fmath host-vs-libm difference counts (informational there);
@@ -905,13 +935,13 @@ These come from `results/lab_test_<host>.log` and `results/lab_test_cuda_<host>.
 
 **Kernel breakdown.** [TODO: Jetson] per-operation times and the GEMM vs cuBLAS figures from `results/gpu_kernels_<host>.csv`, as percentages of the Jetson's own FP32 peak.
 
-**Discussion.** [TODO: Jetson] compare the two GPUs relative to their own CPUs, and discuss memory use under the shared 7.4 GB.
+**Discussion.** [TODO: Jetson] compare the two GPUs relative to their own CPUs, and discuss memory use under the shared RAM.
 
 ### 9.9 Limitations
 
 - **Memory checking.** compute-sanitizer could not attach under WSL2, so device memory checking has so far run only through the sanitizer builds of the shared host code, not the kernels. [TODO: Jetson memcheck]
 - **Profiling tool.** `nsys` 2023.4 under WSL2 writes only an unconverted trace, so the kernel breakdown uses the program's own cudaEvent timing.
-- **Launch-bound regime.** The small-batch regime is launch-bound. CUDA graphs, fusing the element-wise kernels into the GEMM epilogue, or a persistent kernel would address it, and none of these is implemented.
+- **Launch-bound regime.** The small-batch regime appears launch-bound (Section 9.6). CUDA graphs, fusing the element-wise kernels into the GEMM epilogue, or a persistent kernel are the usual remedies; none is implemented.
 - **Single-threaded CPU.** The CPU comparison uses one core, as stated in Section 9.2. <!-- src: GPU_DESIGN.md, Timing section (nsys 2023.4) -->
 
 ## 10. Conclusion
@@ -923,13 +953,13 @@ These come from `results/lab_test_<host>.log` and `results/lab_test_cuda_<host>.
 
 **Benchmarks.** On the large benchmarks, the parameter study showed the following.
 - **Learning rate and batch size** have a wide safe range and sharp failure modes: divergence, or collapse to the majority class.
-- **Capacity.** Depth and smooth activations matter on Covertype and hardly anywhere else.
-- **Regularization.** Early stopping makes L2 unnecessary at these sizes.
-- **Selection noise.** Tuning on a small validation set can select noise (chess).
+- **Capacity.** Depth matters only on covertype; the activation matters on covertype (tanh +3.39 points) and chess (sigmoid −2.12 points).
+- **Regularization.** L2 never improved accuracy beyond the noise, with early stopping already in place.
+- **Selection noise.** Tuning on a small validation set can select noise (chess). <!-- src: results/sweeps_summary.md (lr, batch, depth, activation, l2); report/evidence/dead_relu_connect4.txt; results/tuned_configs.csv chess -->
 
-The tuned network reaches 95.07% on full Covertype, comparable to scikit-learn's MLP and close to a random forest, and above the decision tree. That accuracy costs up to two orders of magnitude more training time than the tree. <!-- src: results/comparison_table.csv covertype; report/evidence/derived.md section D (fit time ratios) -->
+The tuned network reaches 95.07% on full covertype, comparable to scikit-learn's MLP, 0.46 points below a random forest, and above the decision tree. That accuracy costs 38–488× more training time than the tree. <!-- src: results/comparison_table.csv covertype; report/evidence/derived.md section D (fit time ratios) -->
 
-**Engineering.** Time scales linearly with rows and parameters, and memory is dominated by the data.
+**Engineering.** Time scales linearly with rows and roughly linearly with parameters, and memory is dominated by the data.
 - **CPU.** The performance pass made training 5.64–8.94× faster without changing a single bit of the results.
 - **GPU.** Writing down the CPU's arithmetic contract made a GPU implementation possible whose exact mode is byte-identical to the CPU, including ports of `expf` and `tanhf` verified on all 2³² inputs.
 - **Where the GPU helps.** On the RTX 4070 it helps only when each mini-batch carries enough work: up to 24.63× for wide layers and large batches, but slower than one CPU core for small ones. <!-- src: results/before_after.csv; report/evidence/derived.md sections B and F; report/evidence/test_cuda.txt -->

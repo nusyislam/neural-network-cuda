@@ -1,0 +1,8 @@
+# current source, -O2 vs -O3 (./fnn), covertype_200k sanity config, 3 alternating runs
+O2 rep 1 test_acc=0.810517 epochs=29 train_ms=2688.232 
+O3 rep 1 test_acc=0.810517 epochs=29 train_ms=1618.796 
+O2 rep 2 test_acc=0.810517 epochs=29 train_ms=2643.436 
+O3 rep 2 test_acc=0.810517 epochs=29 train_ms=1603.099 
+O2 rep 3 test_acc=0.810517 epochs=29 train_ms=2630.480 
+O3 rep 3 test_acc=0.810517 epochs=29 train_ms=1608.241 
+weights -O2 vs -O3: byte-identical

@@ -24,7 +24,7 @@ COMMON=(
   --toc --toc-depth=2
   -M title="ESE 327 Project 3: Feedforward Neural Network Classifier"
   -M author="Nusy Islam"
-  -M subtitle="ESE 327, Prof. Alex Doboli — Stony Brook University"
+  -M subtitle="ESE 327, Prof. Alex Doboli, Stony Brook University"
   -M date="December 10, 2026"
 )
 

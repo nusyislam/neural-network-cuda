@@ -1,0 +1,16 @@
+rep 1 fnn tanh+xavier  3 epochs     2109.8 ms/epoch
+rep 1 fnn relu+he      3 epochs     1783.5 ms/epoch
+rep 1 sklearn tanh     3 epochs     1638.6 ms/epoch
+rep 2 fnn tanh+xavier  3 epochs     2106.9 ms/epoch
+rep 2 fnn relu+he      3 epochs     1785.8 ms/epoch
+rep 2 sklearn tanh     3 epochs     1652.3 ms/epoch
+rep 3 fnn tanh+xavier  3 epochs     2108.6 ms/epoch
+rep 3 fnn relu+he      3 epochs     1781.3 ms/epoch
+rep 3 sklearn tanh     3 epochs     1635.8 ms/epoch
+
+full covertype train split, 3x128, batch 128, 3 epochs, median of 3 reps (ms/epoch):
+  fnn tanh+xavier     2108.6
+  fnn relu+he         1783.5
+  sklearn tanh        1638.6
+  fnn tanh / sklearn tanh   = 1.29
+  fnn tanh / fnn relu       = 1.18

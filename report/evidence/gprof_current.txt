@@ -1,0 +1,23 @@
+# gprof flat profile, current source (2ec0193), built -O3 -march=native -pg
+# same run as gprof_v0_baseline.txt
+SUMMARY train_acc=0.817976 val_acc=0.813929 val_loss=0.452460 test_acc=0.810517 macro_f1=0.700344 epochs=29 diverged=0 params=3975 load_ms=417.865 train_ms=1616.949 predict_ms=11.546 peak_rss_kb=100180 wall_ms=2087.350
+Flat profile:
+
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total           
+ time   seconds   seconds    calls   s/call   s/call  name    
+ 75.15      1.27     1.27   458042     0.00     0.00  frame_dummy
+  4.73      1.35     0.08        2     0.04     0.05  load_table(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+  2.96      1.40     0.05   114202     0.00     0.00  mat::matmul_a_bt(float const*, float const*, float*, unsigned long, unsigned long, unsigned long)
+  2.37      1.44     0.04   114819     0.00     0.00  mat::softmax_rows(float const*, float*, unsigned long, unsigned long)
+  2.37      1.48     0.04        3     0.01     0.01  Encoder::transform(RawTable const&, std::vector<unsigned long, std::allocator<unsigned long> > const&) const
+  1.78      1.51     0.03   456808     0.00     0.00  mat::sgd_update(float*, float const*, float*, unsigned long, float, float)
+  1.78      1.54     0.03   229638     0.00     0.00  mat::add_bias(float*, float const*, unsigned long, unsigned long)
+  1.78      1.57     0.03                             _init
+  1.18      1.59     0.02   114819     0.00     0.00  Network::forward(float const*, unsigned long)
+  1.18      1.61     0.02        1     0.02     1.66  (anonymous namespace)::split_list(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+  0.59      1.62     0.01 11400222     0.00     0.00  (anonymous namespace)::trim(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+  0.59      1.63     0.01 11000111     0.00     0.00  void std::__insertion_sort<__gnu_cxx::__normal_iterator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*, std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > > >, __gnu_cxx::__ops::_Iter_comp_iter<encode_labels(std::vector<Dataset*, std::allocator<Dataset*> >, std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > > const&)::{lambda(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)#1}> >(__gnu_cxx::__normal_iterator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*, std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > > >, __gnu_cxx::__normal_iterator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >*, std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > > >, __gnu_cxx::__ops::_Iter_comp_iter<encode_labels(std::vector<Dataset*, std::allocator<Dataset*> >, std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > > const&)::{lambda(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)#1}>)
+  0.59      1.64     0.01   400006     0.00     0.00  (anonymous namespace)::split_csv_line(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > >&)
+  0.59      1.65     0.01   114819     0.00     0.00  mat::activation_forward(Activation, float const*, float*, unsigned long)
+  0.59      1.66     0.01   114202     0.00     0.00  mat::gather_rows(float const*, int const*, float*, unsigned long, unsigned long)

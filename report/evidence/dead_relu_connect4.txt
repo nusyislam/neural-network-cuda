@@ -1,0 +1,9 @@
+connect4, sanity config, 1 x 64 ReLU; dead unit = output 0 on every training row
+   lr seed epochs  test_acc  dead units dead frac  pred. majority
+ 0.01    1     30  0.834073     3 of 64      0.047          0.677
+ 0.01    2     36  0.838859     2 of 64      0.031          0.671
+ 0.01    3     23  0.832248     4 of 64      0.062          0.728
+  0.3    1      9  0.658279    64 of 64      1.000          1.000
+  0.3    2      7  0.658279    63 of 64      0.984          1.000
+  0.3    3     10  0.658279    63 of 64      0.984          1.000
+(training rows = the 90% left after the validation split, as encoded by fnn --dump-encoded; computed in float64 from the dumped float32 weights)

@@ -1,0 +1,7 @@
+# v0-baseline built as it was (-O2 -march=native); FP instructions inside each mat:: function body (objdump -d; function header lines only)
+matmul                           1 vfmadd213ss 
+outer_product_accumulate         1 vfmadd213ss 
+matmul_a_bt                      9 vaddss       1 vmulps       1 vmulss 
+sgd_update                       1 vaddss       1 vfmsub231ss       1 vfnmadd213ss       1 vmulss 
+axpy                             1 vfmadd213ss 
+activation_backward              1 vfnmadd132ss       3 vmulss       1 vsubss 

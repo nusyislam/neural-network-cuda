@@ -1,0 +1,23 @@
+# gprof flat profile, v0-baseline tag (0bbacf1), built -O2 -march=native -pg
+# run: fnn train covertype_200k, sanity config (1x64 relu, batch 32, <=50 epochs, val-frac 0.1, patience 5, seed 1)
+SUMMARY train_acc=0.817976 test_acc=0.810517 macro_f1=0.700344 epochs=29 params=3975 load_ms=446.285 train_ms=9500.788 predict_ms=63.103 peak_rss_kb=100192
+Flat profile:
+
+Each sample counts as 0.01 seconds.
+  %   cumulative   self              self     total           
+ time   seconds   seconds    calls   s/call   s/call  name    
+ 44.51      4.34     4.34   229582     0.00     0.00  mat::matmul(float const*, float const*, float*, unsigned long, unsigned long, unsigned long)
+ 37.44      7.99     3.65   228404     0.00     0.00  mat::outer_product_accumulate(float const*, float const*, float*, unsigned long, unsigned long, unsigned long)
+  5.44      8.52     0.53   114202     0.00     0.00  mat::activation_backward(Activation, float const*, float*, unsigned long)
+  4.92      9.00     0.48   114202     0.00     0.00  mat::matmul_a_bt(float const*, float const*, float*, unsigned long, unsigned long, unsigned long)
+  1.85      9.18     0.18   456808     0.00     0.00  mat::sgd_update(float*, float const*, float*, unsigned long, float, float)
+  0.82      9.26     0.08   229582     0.00     0.00  mat::add_bias(float*, float const*, unsigned long, unsigned long)
+  0.82      9.34     0.08   228404     0.00     0.00  mat::column_sum(float const*, float*, unsigned long, unsigned long)
+  0.82      9.42     0.08   114791     0.00     0.00  mat::activation_forward(Activation, float const*, float*, unsigned long)
+  0.62      9.48     0.06   114791     0.00     0.00  mat::softmax_rows(float const*, float*, unsigned long, unsigned long)
+  0.62      9.54     0.06                             _init
+  0.31      9.57     0.03 13485946     0.00     0.00  void std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::_M_construct<true>(char const*, unsigned long)
+  0.31      9.60     0.03       61     0.00     0.00  (anonymous namespace)::predict_all(Network&, Dataset const&, float, double*)
+  0.31      9.63     0.03        3     0.01     0.01  Encoder::transform(RawTable const&, std::vector<unsigned long, std::allocator<unsigned long> > const&) const
+  0.21      9.65     0.02   200002     0.00     0.00  (anonymous namespace)::split_csv_line(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > >&)
+  0.21      9.67     0.02    12187     0.00     0.00  std::mersenne_twister_engine<unsigned long, 64ul, 312ul, 156ul, 31ul, 13043109905998158313ul, 29ul, 6148914691236517205ul, 17ul, 8202884508482404352ul, 37ul, 18444473444759240704ul, 43ul, 6364136223846793005ul>::_M_gen_rand()
