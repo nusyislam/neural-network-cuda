@@ -412,7 +412,23 @@ Cross-validation uses the previous project's fold files. Fold k is the test set,
 
 **covertype.** Tuning matters most here: +13.20 points on the full data, with about 465,000 rows per training fold. With the tuned config, accuracy grows with training-set size, from 86.15% on 50k rows to 92.08% on 200k and 95.07% on all of them (+8.92 points). The sanity network gains much less from the same data: 77.64%, 80.82% and 81.87% (+4.23 points). <!-- src: report/evidence/derived.md section A, covertype rows -->
 
-**The other datasets.** The tuned and sanity configs are comparable: the differences are within about two standard deviations. On chess the tuned config is in fact lower; Section 6.11 explains why. Macro-F1 is far below accuracy on connect4 (0.68 vs 84%) and adult (0.79 vs 86%), consistent with the minority classes (draw in connect4, >50K in adult) being much harder to predict than the majority; per-class scores were not recorded. <!-- src: report/evidence/derived.md section A; results/dataset_stats.csv class_distribution -->
+**The other datasets.** The tuned and sanity configs are comparable: the differences are within about two standard deviations. On chess the tuned config is in fact lower; Section 6.11 explains why. Macro-F1 is far below accuracy on connect4 (0.68 vs 84%) and adult (0.79 vs 86%). <!-- src: report/evidence/derived.md section A -->
+
+**Per-class scores** show where the gap comes from. They were measured for the tuned config on the 70/30 split (seed 1; the same runs as the seed-1 tuning rows):
+
+| dataset | class | share of test rows | precision | recall | F1 |
+|---|---|---|---|---|---|
+| connect4 | draw | 9.55% | 0.4853 | 0.3318 | 0.3941 |
+| connect4 | loss | 24.63% | 0.8180 | 0.7934 | 0.8055 |
+| connect4 | win | 65.83% | 0.8936 | 0.9446 | 0.9184 |
+| adult | <=50K | 76.38% | 0.8857 | 0.9352 | 0.9098 |
+| adult | >50K | 23.62% | 0.7442 | 0.6097 | 0.6703 |
+
+<!-- src: report/evidence/per_class.txt (report/per_class.py; accuracy 0.848875 / 0.858301 and macro-F1 0.706008 / 0.790023 equal fnn's SUMMARY and the seed-1 rows of results/tuning.csv) -->
+
+- **The minority classes are the hard ones.** The rarest class has by far the lowest F1: draw on connect4 (0.3941, against 0.8055 and 0.9184 for the others) and >50K on adult (0.6703, against 0.9098).
+- **Mostly missed, not over-predicted.** Their recall is lower than their precision. The network finds only a third of the draws (recall 0.3318) and 61% of the >50K rows (recall 0.6097).
+- **Why macro-F1 falls further than accuracy.** The majority classes have the highest recall (0.9446 for win, 0.9352 for <=50K). Errors on the small classes cost little accuracy but a full share of the macro average.
 
 ## 6. How the parameters influence accuracy
 
@@ -705,7 +721,7 @@ These are peak resident memory in MB, averaged over the 5 CV folds.
 - **More data, larger gain.** On covertype the gain grows with the amount of data (+13.68 at 50k rows, +22.60 at 581k). Logistic regression stays at 72% regardless, while the network keeps improving with more rows. <!-- src: report/evidence/derived.md section D -->
 
 **FNN against trees and forests.**
-- **connect4.** The tuned network is comparable to scikit-learn's MLP and to the random forest (83.97, 84.17, 83.00) and clearly above every single tree. Its macro-F1 (0.6785) is the highest of all classifiers, which suggests it handles the rare draw class better than the forest (0.6303); per-class scores were not recorded. <!-- src: results/comparison_table.md connect4 rows -->
+- **connect4.** The tuned network is comparable to scikit-learn's MLP and to the random forest (83.97, 84.17, 83.00) and clearly above every single tree. Its macro-F1 (0.6785) is the highest of all classifiers, which suggests it handles the rare draw class better than the forest (0.6303). The forest's per-class scores were not recorded, so this is not confirmed; fnn's own draw-class F1 is 0.3941 (Section 5.3). <!-- src: results/comparison_table.md connect4 rows; report/evidence/per_class.txt -->
 - **covertype.** The tuned network beats both single trees (95.07 vs 94.36 and 93.87). It is slightly below the random forest (95.53) and comparable to scikit-learn's MLP (95.25).
 - **chess.** The trees are higher (99.56–99.59 vs 98.97 for fnn's sanity config), but the gap to the sanity config is within about two standard deviations (± 0.32–0.42), so they are comparable; the tuned fnn (98.18 ± 1.08) is lower. One plausible reason trees do well here is that a chess endgame label may be decided by a few attribute tests, which a tree represents directly; this was not tested.
 - **adult.** The validation-tuned tree, both fnn configs, scikit-learn's MLP and the random forest span only 85.40–85.98%, about two standard deviations: comparable.

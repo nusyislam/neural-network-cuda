@@ -20,5 +20,6 @@ if [[ " $* " != *" --no-gpu "* ]]; then
   { echo "# make test-cuda, $(date -Is), $(git rev-parse --short HEAD)"; make test-cuda 2>&1; } > "$E/test_cuda.txt"
 fi
 .venv/bin/python report/derive_numbers.py > "$E/derived.md"
+python3 report/per_class.py > "$E/per_class.txt"
 if [[ " $* " == *" --perf "* ]]; then bash report/rerun_measurements.sh; fi
 ls -la "$E"

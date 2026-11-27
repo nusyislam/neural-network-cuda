@@ -506,3 +506,8 @@ A = number/claim fixes, B = README-only claims replaced by reruns, C = interpret
 - **report/pdf/filter.lua:** docx table width budget 95 → 101 characters, matching the 2 cm margins (95 was calibrated for 1-inch margins).
 - **Opening note:** mentions `make_evidence.sh --perf` / `report/rerun_measurements.sh`.
 - **Source comments added** to both halves of the split tables, the Figure 5 and 7 captions and the conclusion's benchmark bullets.
+
+## Per-class metrics (follow-up)
+
+- **§5.3 macro-F1:** the hypothesis "consistent with the minority classes being much harder to predict; per-class scores were not recorded" is replaced by a per-class table for connect4 and adult (tuned config, 70/30 split, seed 1) and what it shows: the minority class has the lowest F1 (draw 0.3941, >50K 0.6703), with recall below precision. Source: report/evidence/per_class.txt (report/per_class.py, standard library only; its accuracy and macro-F1 match fnn's SUMMARY and the seed-1 tuning rows).
+- **§8.4 connect4:** "per-class scores were not recorded" → the forest's were not; fnn's draw-class F1 (0.3941) is cited.
