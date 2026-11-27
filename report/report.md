@@ -416,7 +416,7 @@ Cross-validation uses the previous project's fold files. Fold k is the test set,
 
 **Per-class scores** show where the gap comes from. They were measured for the tuned config on the 70/30 split (seed 1; the same runs as the seed-1 tuning rows):
 
-| dataset | class | share of test rows | precision | recall | F1 |
+| dataset | class (label) | share of test rows | precision | recall | F1 |
 |---|---|---|---|---|---|
 | connect4 | draw | 9.55% | 0.4853 | 0.3318 | 0.3941 |
 | connect4 | loss | 24.63% | 0.8180 | 0.7934 | 0.8055 |
