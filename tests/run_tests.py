@@ -84,13 +84,13 @@ def read_weights(path):
     return layers
 
 
-def test_textbook(binary):
+def test_textbook(binary, extra=()):
     d = os.path.join(DATA, "textbook_9_1")
     wout = os.path.join(OUT, f"textbook_{tag(binary)}.weights")
     p = run(binary, ["train", "--train", f"{d}/train.csv", "--test", f"{d}/train.csv", "--hidden", "2",
                      "--activation", "sigmoid", "--output", "sigmoid", "--lr", "0.9", "--batch", "1", "--epochs", "1",
                      "--load-weights", f"{d}/init_weights.txt", "--trace", "--dump-weights", wout, "--log-every", "0",
-                     "--scale", "none", "--classes", "0,1"])
+                     "--scale", "none", "--classes", "0,1"] + list(extra))
     trace = {}
     for m in re.finditer(r"TRACE layer=(\d+) unit=(\d+) O=(\S+) Err=(\S+)", p.stdout):
         trace[(int(m.group(1)), int(m.group(2)))] = (float(m.group(3)), float(m.group(4)))
@@ -102,7 +102,7 @@ def test_textbook(binary):
         "w14": W1[0][0], "w15": W1[0][1], "w24": W1[1][0], "w25": W1[1][1], "w34": W1[2][0], "w35": W1[2][1],
         "theta4": b1[0], "theta5": b1[1], "w46": W2[0][0], "w56": W2[1][0], "theta6": b2[0],
     }
-    print(f"\n[a] Textbook Example 9.1 ({tag(binary)})")
+    print(f"\n[a] Textbook Example 9.1 ({tag(binary)}{' ' + ' '.join(extra) if extra else ''})")
     print(f"    {'value':<7} {'expected':>9} {'mine':>12} {'mine rounded':>13}  status")
     all_ok, notes = True, []
     for name, exp, dec in read_expected(os.path.join(d, "expected.txt")):
@@ -119,7 +119,7 @@ def test_textbook(binary):
             status = "MISMATCH"
             all_ok = False
         print(f"    {name:<7} {exp:>9.{dec}f} {v:>12.7f} {r:>13.{dec}f}  {status}")
-    record("a textbook example", binary, all_ok, ("rounding-only differences: " + ", ".join(notes)) if notes else "all exact")
+    record("a textbook example" + (" " + " ".join(extra) if extra else ""), binary, all_ok, ("rounding-only differences: " + ", ".join(notes)) if notes else "all exact")
 
 
 # ---------------------------------------------------------------------------
@@ -203,8 +203,8 @@ def test_small(binary):
 # ---------------------------------------------------------------------------
 # e. NumPy exact-match cross-check
 # ---------------------------------------------------------------------------
-def test_numpy(binary, python):
-    print(f"\n[e] NumPy reference, weights after each epoch, float32 ({tag(binary)})")
+def test_numpy(binary, python, extra=()):
+    print(f"\n[e] NumPy reference, weights after each epoch, float32 ({tag(binary)}{' ' + ' '.join(extra) if extra else ''})")
     configs = [
         ("tanh 8,6 softmax, batch 16, momentum 0.9, l2 1e-3",
          dict(hidden="8,6", activation="tanh", output="softmax", lr="0.05", batch="16", momentum="0.9", l2="0.001")),
@@ -219,12 +219,12 @@ def test_numpy(binary, python):
         opts = ["--scale", "none"]  # the NumPy reference reads the raw features
         for k in ("hidden", "activation", "output", "lr", "batch", "momentum", "l2"):
             opts += [f"--{k}", c[k]]
-        prefix = os.path.join(OUT, f"numpy_{tag(binary)}_{i}")
+        prefix = os.path.join(OUT, f"numpy_{tag(binary)}{''.join(extra)}_{i}")
         init = prefix + ".init.weights"
         run(binary, ["train", "--train", train, "--test", train, "--init", "xavier", "--seed", str(10 + i),
                      "--epochs", "0", "--dump-weights", init, "--log-every", "0"] + opts)
         run(binary, ["train", "--train", train, "--test", train, "--load-weights", init, "--seed", str(10 + i),
-                     "--epochs", epochs, "--dump-epochs", prefix, "--log-every", "0"] + opts)
+                     "--epochs", epochs, "--dump-epochs", prefix, "--log-every", "0"] + opts + list(extra))
         p = subprocess.run([python, os.path.join(ROOT, "scripts", "reference_numpy.py"), "--train", train,
                             "--prefix", prefix, "--epochs", epochs, "--tol", "1e-5"] + opts[2:],
                            cwd=ROOT, capture_output=True, text=True)
@@ -234,7 +234,8 @@ def test_numpy(binary, python):
         if p.returncode not in (0, 1):
             print(p.stderr)
         m = re.search(r"max_abs_diff=(\S+)", p.stdout)
-        record(f"e numpy: {label}", binary, p.returncode == 0, f"max |diff| {m.group(1) if m else '?'}")
+        record(f"e numpy: {label}" + (" " + " ".join(extra) if extra else ""), binary, p.returncode == 0,
+               f"max |diff| {m.group(1) if m else '?'}")
 
 
 # ---------------------------------------------------------------------------

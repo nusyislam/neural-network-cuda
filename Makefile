@@ -40,6 +40,14 @@ HOST_SRCS := src/network.cpp src/data.cpp src/gradcheck.cpp src/main.cpp
 
 cuda: fnn_cuda
 
+tests/test_fmath_cuda: tests/test_fmath_cuda.cu src/fmath.h
+	$(NVCC) $(NVCCFLAGS) -ccbin $(NVCC_HOST) -Xcompiler -march=native,-pthread tests/test_fmath_cuda.cu -o $@
+
+# GPU tests: Python standard library only (no venv needed on the lab machines).
+test-cuda:
+	@if [ -z "$(NVCC)" ]; then echo "SKIP test-cuda: nvcc not found (export PATH=/usr/local/cuda/bin:\$$PATH)"; exit 0; fi; \
+	$(MAKE) --no-print-directory fnn fnn_cuda tests/test_fmath_cuda && python3 tests/test_cuda.py
+
 fnn_cuda: $(HOST_SRCS) $(HDRS) src/matrix_cuda.cu src/gemm_kernel.cuh
 	@test -n "$(NVCC)" || { echo "error: nvcc not found (export PATH=/usr/local/cuda/bin:$$PATH)" >&2; exit 1; }
 	@test -n "$(NVCC_HOST)" || { echo "error: no host compiler accepted by $(NVCC); set NVCC_HOST=g++-N" >&2; exit 1; }
@@ -72,7 +80,7 @@ verify-data:
 
 # Byte-identity of trained weights vs the v0-baseline tag, plus before/after timing.
 verify-baseline: fnn $(VENV_OK)
-	$(PYTHON) scripts/verify_baseline.py
+	$(PYTHON) scripts/verify_baseline.py --write
 
 # Experiments (all serial, single-threaded, resumable; see README "Experiments").
 sweeps: fnn $(VENV_OK)

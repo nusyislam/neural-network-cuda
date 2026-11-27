@@ -1,0 +1,9 @@
+host,dataset,mode,epochs,byte_identical,preds_identical,max_abs_weight_diff,weights_differing,params,test_acc_cpu,test_acc_gpu,train_ms_cpu,train_ms_gpu
+BLACK-OUT,mushroom,exact,5,1,1,0.000e+00,0,7682,0.998769,0.998769,11.817,102.381
+BLACK-OUT,mushroom,fast,5,0,1,1.790e-07,2466,7682,0.998769,0.998769,11.752,89.517
+BLACK-OUT,adult,exact,5,1,1,0.000e+00,0,28161,0.855537,0.855537,259.603,186.468
+BLACK-OUT,adult,fast,5,0,1,6.000e-08,4088,28161,0.855537,0.855537,256.94,162.27
+BLACK-OUT,connect4,exact,5,1,1,0.000e+00,0,164867,0.791395,0.791395,3772.582,632.175
+BLACK-OUT,connect4,fast,5,0,0,6.382e-03,153002,164867,0.791395,0.791395,2908.627,587.726
+BLACK-OUT,covertype_50k,exact,5,1,1,0.000e+00,0,40967,0.748733,0.748733,857.926,338.146
+BLACK-OUT,covertype_50k,fast,5,0,1,1.780e-07,33577,40967,0.748733,0.748733,854.969,316.848

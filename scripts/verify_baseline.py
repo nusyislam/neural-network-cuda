@@ -10,7 +10,7 @@ and measure the speed difference.
 3. Timing: for each --timing dataset, runs both binaries --runs times
    (alternating) and reports the median train_ms and peak_rss_kb.
 
-Exit status 1 if any identity check fails. Writes results/before_after.csv.
+Exit status 1 if any identity check fails. With --write, writes results/before_after.csv.
 
 usage: verify_baseline.py [--identity mushroom,adult] [--timing mushroom,adult,covertype_200k] [--runs 3]
 """
@@ -58,6 +58,7 @@ def main():
     ap.add_argument("--identity", default="mushroom,adult")
     ap.add_argument("--timing", default="mushroom,adult,covertype_200k")
     ap.add_argument("--runs", type=int, default=3)
+    ap.add_argument("--write", action="store_true", help="write results/before_after.csv (make verify-baseline does)")
     a = ap.parse_args()
     base = build_baseline(a.tag)
     cur = os.path.join(ROOT, "fnn")
@@ -91,7 +92,7 @@ def main():
         rows.append(r)
         print(f"timing   {name:<15} train_ms {r['train_ms_before']:>9.0f} -> {r['train_ms_after']:>9.0f} "
               f"({r['speedup']:.2f}x)   peak_rss_kb {r['peak_rss_kb_before']} -> {r['peak_rss_kb_after']}")
-    if rows:
+    if rows and a.write:
         out = os.path.join(ROOT, "results", "before_after.csv")
         with open(out, "w", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=list(rows[0]), lineterminator="\n")

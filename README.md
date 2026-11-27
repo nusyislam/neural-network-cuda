@@ -229,6 +229,25 @@ make cuda        # ./fnn_cuda; needs nvcc (CPU targets and `make test` never do)
 make test-cuda   # GPU tests (skips cleanly without a GPU)
 ```
 
+**GPU tests (`make test-cuda`, `tests/test_cuda.py`).** The runner uses only the Python
+standard library; the NumPy check runs only if NumPy is importable.
+1. `tests/test_fmath_cuda`: device `fmath::expf`/`tanhf` vs the host's on all 2³² inputs.
+   Both are identical on the 4070. CUDA's own `expf`/`tanhf`, used by the fast mode,
+   differ on 3.7% / 0.9% of inputs, by ≤ 2 ulp.
+2. The textbook Example 9.1 table on `./fnn_cuda`, `--exact` and fast.
+3. The NumPy exact-match check, both modes.
+4. CPU vs GPU on mushroom, adult, connect4 and covertype_50k: tuned configs, 5 fixed
+   epochs, no early stopping.
+   - `--exact` must give byte-identical weights and test predictions. If not, the test
+     reports how many parameters differ, the first one, and the max |Δw|.
+   - Fast mode must stay within 1 point of test accuracy, and within 1e-6 in weights
+     after one full-batch update step. Results go to
+     `results/gpu_exactness_<host>.csv`.
+5. `compute-sanitizer --tool memcheck` on a small run, both modes. Under WSL2 it cannot
+   attach ("Failed to initialize WDDM debugger interface") unless
+   `EnableDebuggerInterface.bat` is run as administrator on Windows, so it is reported
+   as SKIP there. Run it on the Jetson.
+
 **Building.**
 - **Code split.** Only `src/matrix_cuda.cu` (plus `gemm_kernel.cuh`) goes through nvcc. It
   implements the same `mat::` interface as `src/matrix.cpp`. The rest (`network.cpp`,
