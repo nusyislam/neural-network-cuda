@@ -205,6 +205,9 @@ def test_small(binary):
 # ---------------------------------------------------------------------------
 def test_numpy(binary, python, extra=()):
     print(f"\n[e] NumPy reference, weights after each epoch, float32 ({tag(binary)}{' ' + ' '.join(extra) if extra else ''})")
+    if subprocess.run([python, "-c", "import numpy"], capture_output=True).returncode != 0:
+        print(f"    SKIP: {python} cannot import numpy (offline machine without the .venv)")
+        return
     configs = [
         ("tanh 8,6 softmax, batch 16, momentum 0.9, l2 1e-3",
          dict(hidden="8,6", activation="tanh", output="softmax", lr="0.05", batch="16", momentum="0.9", l2="0.001")),

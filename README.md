@@ -224,6 +224,10 @@ Use `./fnn` for any identity comparison.
 
 ## GPU build (`./fnn_cuda`)
 
+See **GPU_DESIGN.md** for the design: data layout, kernels, tiling, exact mode and FMA
+handling, and why small batches lose. See **LAB_RUN.md** for running everything on a
+Jetson without internet (`make lab-bundle`, `make test-offline`).
+
 ```sh
 make cuda        # ./fnn_cuda; needs nvcc (CPU targets and `make test` never do)
 make test-cuda   # GPU tests (skips cleanly without a GPU)
@@ -231,7 +235,7 @@ make test-cuda   # GPU tests (skips cleanly without a GPU)
 
 **GPU tests (`make test-cuda`, `tests/test_cuda.py`).** The runner uses only the Python
 standard library; the NumPy check runs only if NumPy is importable.
-1. `tests/test_fmath_cuda`: device `fmath::expf`/`tanhf` vs the host's on all 2³² inputs.
+1. `tests/test_fmath_cuda`: device `fmath::expf`/`tanhf` vs the host's on all 2³² inputs. (`make test` runs the host-vs-libm check `tests/test_fmath`; a difference there is informational, since fnn uses `fmath.h` on every machine. `--strict` makes it an error.)
    Both are identical on the 4070. CUDA's own `expf`/`tanhf`, used by the fast mode,
    differ on 3.7% / 0.9% of inputs, by ≤ 2 ulp.
 2. The textbook Example 9.1 table on `./fnn_cuda`, `--exact` and fast.
@@ -605,7 +609,9 @@ Each dataset also has its own marker, so color is not the only cue.
 | `scripts/run_tuning.py` | Part B grid + 3-seed confirmation |
 | `scripts/run_bench.py` | Part C: 5-fold CV and scaling |
 | `scripts/compare_classifiers.py` | Part D: copy dtree results, sklearn MLP + LogisticRegression, combined table |
-| `scripts/plot.py` | Part E figures |
+| `scripts/plot.py` | Part E figures, plus the GPU figures (`gpu_speedup`, `gpu_sweep_batch`, `gpu_sweep_width`, `gpu_kernels`) for every host with results |
+| `scripts/run_gpu_bench.py`, `bench/gemm_bench.cu` | GPU benchmarks (standard library only) |
+| `tests/test_cuda.py`, `tests/test_fmath_cuda.cu` | `make test-cuda` |
 | `scripts/make_datasets.py` | generates the XOR, linearly separable and 3-blob datasets (pure Python, fixed seeds) |
 | `scripts/reference_numpy.py` | independent NumPy implementation for the exact-match check |
 | `tests/run_tests.py` | the validation suite run by `make test` |

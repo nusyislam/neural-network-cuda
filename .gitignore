@@ -11,3 +11,7 @@ build/
 fnn_cuda
 tests/test_fmath
 bench/gemm_bench
+fnn.bundle
+fnn_data.tgz
+fnn_src.tgz
+tests/test_fmath_cuda

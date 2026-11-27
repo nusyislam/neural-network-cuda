@@ -8,6 +8,12 @@
   compare_accuracy       5-fold CV test accuracy of every classifier, one panel per dataset
   compare_fit_time       the same for fit time (log scale)
   before_after           CPU optimization: train_ms before/after (v0-baseline vs now)
+  gpu_speedup            CPU vs GPU end-to-end speedup per dataset, one bar per host
+                         (results/gpu_<host>.csv; hosts appear as their CSVs are added)
+  gpu_sweep_batch        ms/epoch vs batch size, CPU and GPU of every host, one panel per width
+  gpu_sweep_width        ms/epoch vs hidden width, one panel per batch size
+  gpu_kernels            per-operation time of one epoch (tuned covertype config), and the
+                         tiled GEMM vs cuBLAS in GFLOP/s
 
 Colors: the first categorical slots of the dataviz reference palette, in fixed order
 per dataset (never re-assigned); each dataset also has its own marker, so identity
@@ -288,9 +294,180 @@ def plot_before_after():
     save(fig, "before_after")
 
 
+# ----------------------------------------------------------------------------- GPU
+
+def gpu_hosts():
+    """{host: {"e2e": rows, "sweep": rows, "kernels": rows}} from results/gpu_*_<host>.csv.
+    A host's "full" rows are used if present, else its "quick" rows."""
+    import glob
+    hosts = {}
+    for path in glob.glob(os.path.join(RESULTS, "gpu_*.csv")):
+        base = os.path.basename(path)[:-4]
+        for kind, prefix in (("sweep", "gpu_sweep_"), ("kernels", "gpu_kernels_"), ("exactness", "gpu_exactness_"),
+                             ("e2e", "gpu_")):
+            if base.startswith(prefix):
+                host = base[len(prefix):]
+                hosts.setdefault(host, {})[kind] = read_csv(path)
+                break
+    for h, kinds in hosts.items():
+        for kind, rows in list(kinds.items()):
+            if rows and "run" in rows[0]:
+                full = [r for r in rows if r["run"] == "full"]
+                kinds[kind] = full or rows
+    return {h: k for h, k in sorted(hosts.items()) if "e2e" in k or "sweep" in k or "kernels" in k}
+
+
+def host_label(rows, host, impl="gpu"):
+    """'RTX 4070 (host)' for GPU rows, the CPU model for CPU rows."""
+    want = (lambda i: i.startswith("gpu")) if impl.startswith("gpu") else (lambda i: i == "cpu")
+    dev = next((r["device"] for r in rows if want(r.get("impl", ""))), impl.upper())
+    for junk in ("NVIDIA ", "GeForce ", "(R)", "(TM)", " CPU", "Intel Core ", "Intel "):
+        dev = dev.replace(junk, "")
+    return " ".join(dev.split()) + f" ({host})"
+
+
+def med(vals):
+    v = [float(x) for x in vals if fnum(x) is not None]
+    return statistics.median(v) if v else None
+
+
+def plot_gpu_speedup():
+    hosts = {h: k["e2e"] for h, k in gpu_hosts().items() if "e2e" in k}
+    if not hosts:
+        print("  skip gpu_speedup: no results/gpu_<host>.csv")
+        return
+    datasets = [d for d in CV_DATASETS if any(r["dataset"] == d for rows in hosts.values() for r in rows)]
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4), sharey=True)
+    w = 0.8 / max(1, len(hosts))
+    for ax, incl, title in ((axes[0], False, "training only (train_ms)"),
+                            (axes[1], True, "including CUDA init and data upload")):
+        for hi, (host, rows) in enumerate(hosts.items()):
+            ok = [r for r in rows if r["status"] == "ok"]
+            ys = []
+            for d in datasets:
+                c = med(r["train_ms"] for r in ok if r["dataset"] == d and r["impl"] == "cpu")
+                g = med(r["train_ms"] for r in ok if r["dataset"] == d and r["impl"] == "gpu_fast")
+                if incl and g is not None:
+                    g += (med(r["init_ms"] for r in ok if r["dataset"] == d and r["impl"] == "gpu_fast") or 0) + \
+                         (med(r["h2d_ms"] for r in ok if r["dataset"] == d and r["impl"] == "gpu_fast") or 0)
+                ys.append(c / g if c and g else 0)
+            xs = [i + (hi - (len(hosts) - 1) / 2) * w for i in range(len(datasets))]
+            ax.bar(xs, ys, w * 0.95, color=SERIES[hi], label=host_label(rows, host))
+            for x, y in zip(xs, ys):
+                if y:
+                    ax.annotate(f"{y:.1f}x", (x, y), textcoords="offset points", xytext=(0, 2), ha="center", fontsize=7)
+        ax.axhline(1, color=TEXT2, linewidth=1, linestyle="--")
+        ax.set_xticks(range(len(datasets)), datasets, rotation=20)
+        ax.set_yscale("log")
+        ax.set_title(f"GPU speedup over the same host's CPU, {title}", loc="left", fontsize=9)
+        ax.grid(axis="x", visible=False)
+    axes[0].set_ylabel("speedup (CPU time / GPU time), log scale")
+    axes[1].legend(loc="lower right")
+    fig.suptitle("End-to-end, tuned config per dataset, fixed epochs (median of reps); below 1 = GPU slower",
+                 x=0.01, ha="left", fontsize=10)
+    fig.tight_layout()
+    save(fig, "gpu_speedup")
+
+
+def plot_gpu_sweep():
+    hosts = {h: k["sweep"] for h, k in gpu_hosts().items() if "sweep" in k}
+    if not hosts:
+        print("  skip gpu_sweep: no results/gpu_sweep_<host>.csv")
+        return
+    batches = sorted({int(r["batch"]) for rows in hosts.values() for r in rows})
+    widths = sorted({int(r["hidden"]) for rows in hosts.values() for r in rows})
+
+    def series(rows, impl, key, fixed_key, fixed):
+        pts = {}
+        for r in rows:
+            if r["status"] == "ok" and r["impl"] == impl and int(r[fixed_key]) == fixed:
+                pts.setdefault(int(r[key]), []).append(float(r["ms_per_epoch"]))
+        xs = sorted(pts)
+        return xs, [statistics.median(pts[x]) for x in xs]
+
+    for name, xkey, fkey, xs_all, fs_all, xlabel in (
+            ("gpu_sweep_batch", "batch", "hidden", batches, widths, "batch size"),
+            ("gpu_sweep_width", "hidden", "batch", widths, batches, "hidden units (1 layer)")):
+        n = len(fs_all)
+        fig, axes = plt.subplots(1, n, figsize=(3.3 * n, 3.4), sharey=True)
+        axes = list(axes) if n > 1 else [axes]
+        for ax, f in zip(axes, fs_all):
+            for hi, (host, rows) in enumerate(hosts.items()):
+                label = host_label(rows, host)
+                for impl, ls, mk in (("cpu", "--", "s"), ("gpu", "-", "o")):
+                    xs, ys = series(rows, impl, xkey, fkey, f)
+                    if xs:
+                        ax.plot(xs, ys, color=SERIES[hi], linestyle=ls, marker=mk,
+                                label=f"{'CPU' if impl == 'cpu' else 'GPU'}: {host_label(rows, host, impl)}")
+            ax.set_xscale("log", base=2)
+            ax.set_yscale("log")
+            ax.set_xticks(xs_all, [str(x) for x in xs_all])
+            ax.minorticks_off()
+            ax.set_title(f"{fkey} = {f}", loc="left")
+            ax.set_xlabel(xlabel)
+        axes[0].set_ylabel("ms per epoch (covertype_200k)")
+        axes[-1].legend(loc="center left", bbox_to_anchor=(1.02, 0.5), fontsize=7)
+        fig.suptitle(f"CPU (dashed) vs GPU (solid): time per epoch vs {xlabel}", x=0.01, ha="left", fontsize=10)
+        fig.tight_layout()
+        save(fig, name)
+
+
+def plot_gpu_kernels():
+    hosts = {h: k["kernels"] for h, k in gpu_hosts().items() if "kernels" in k}
+    if not hosts:
+        print("  skip gpu_kernels: no results/gpu_kernels_<host>.csv")
+        return
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.6))
+    ax = axes[0]
+    ops = sorted({r["op"] for rows in hosts.values() for r in rows if r["kind"] == "op" and r["op"] != "TOTAL_untimed_epoch"})
+    impls = [("cpu", "CPU"), ("gpu_fast", "GPU")]
+    bars = [(h, i, lab) for h in hosts for i, lab in impls]
+    w = 0.8 / len(bars)
+    for bi, (host, impl, lab) in enumerate(bars):
+        rows = hosts[host]
+        v = {r["op"]: float(r["ms"]) for r in rows if r["kind"] == "op" and r["impl"] == impl}
+        ys = [i + (bi - (len(bars) - 1) / 2) * w for i in range(len(ops))]
+        hi = list(hosts).index(host)
+        ax.barh(ys, [v.get(o, 0) for o in ops], w * 0.95, color=SERIES[hi], alpha=1.0 if impl == "gpu_fast" else 0.45,
+                label=f"{lab}: {host_label(rows, host, impl)}")
+    ax.set_yticks(range(len(ops)), ops)
+    ax.set_xscale("log")
+    ax.set_xlabel("ms in one epoch (log)")
+    ax.set_title("Time per operation, one epoch of the tuned covertype_200k config", loc="left", fontsize=9)
+    ax.legend(fontsize=7, loc="lower right")
+    ax.grid(axis="y", visible=False)
+    ax = axes[1]
+    gm = [(h, r) for h, rows in hosts.items() for r in rows if r["kind"] == "gemm_micro"]
+    shapes = list(dict.fromkeys(r["op"] for _, r in gm))
+    combos = list(dict.fromkeys((h, r["impl"]) for h, r in gm))
+    w = 0.8 / max(1, len(combos))
+    for ci, (host, impl) in enumerate(combos):
+        v = {r["op"]: float(r["gflops"]) for h, r in gm if h == host and r["impl"] == impl}
+        xs = [i + (ci - (len(combos) - 1) / 2) * w for i in range(len(shapes))]
+        hi = list(hosts).index(host)
+        ax.bar(xs, [v.get(s, 0) for s in shapes], w * 0.95, color=SERIES[hi], alpha=1.0 if impl == "fnn_tiled" else 0.45,
+               hatch="" if impl == "fnn_tiled" else "//", edgecolor="white",
+               label=f"{'fnn tiled' if impl == 'fnn_tiled' else 'cuBLAS'}: {host_label(hosts[host], host)}")
+    for host, rows in hosts.items():
+        pk = next((float(r["peak_gflops"]) for r in rows if r.get("peak_gflops")), None)
+        if pk:
+            ax.axhline(pk, color=SERIES[list(hosts).index(host)], linestyle=":", linewidth=1)
+            ax.annotate(f"FP32 peak {pk / 1000:.1f} TFLOP/s", (len(shapes) - 0.5, pk), fontsize=7, ha="right",
+                        va="bottom", color=TEXT2)
+    ax.set_xticks(range(len(shapes)), shapes, rotation=35, ha="right", fontsize=7)
+    ax.set_yscale("log")
+    ax.set_ylabel("GFLOP/s (log)")
+    ax.set_title("GEMM micro-benchmark: fnn's tiled kernel vs cuBLAS SGEMM", loc="left", fontsize=9)
+    ax.legend(fontsize=7, loc="lower right")
+    ax.grid(axis="x", visible=False)
+    fig.tight_layout()
+    save(fig, "gpu_kernels")
+
+
 def main():
     parts = {"sweeps": plot_sweeps, "time": plot_time_per_epoch, "curves": plot_curves, "scaling": plot_scaling,
-             "compare": plot_compare, "before_after": plot_before_after}
+             "compare": plot_compare, "before_after": plot_before_after, "gpu_speedup": plot_gpu_speedup,
+             "gpu_sweep": plot_gpu_sweep, "gpu_kernels": plot_gpu_kernels}
     want = sys.argv[1:] or list(parts)
     for p in want:
         try:

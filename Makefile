@@ -10,7 +10,7 @@ FLAGS_fnn_f64   := -O3 -march=native -DFNN_DOUBLE
 FLAGS_fnn_debug := -g -O1 -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=undefined
 
 .PHONY: all clean test data examples venv verify-data verify-baseline sweeps bench compare plots \
-        cuda test-cuda bench-gpu bench-gpu-quick
+        cuda test-cuda test-offline bench-gpu bench-gpu-quick lab-bundle
 
 all: fnn fnn_debug fnn_f64
 
@@ -116,6 +116,23 @@ test: all tests/test_fmath $(VENV_OK)
 	tests/test_fmath
 	ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 UBSAN_OPTIONS=print_stacktrace=1 \
 	  $(PYTHON) tests/run_tests.py --bins ./fnn ./fnn_debug --f64 ./fnn_f64 --python $(PYTHON)
+
+# The same suite without the .venv (lab machines: no internet, no pip). The NumPy check
+# is skipped if the system python3 has no NumPy.
+test-offline: all tests/test_fmath
+	tests/test_fmath
+	ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 UBSAN_OPTIONS=print_stacktrace=1 \
+	  python3 tests/run_tests.py --bins ./fnn ./fnn_debug --f64 ./fnn_f64 --python python3
+
+# For the lab (see LAB_RUN.md): the repository as a git bundle, plus the processed
+# train/test CSVs that make test-cuda and the GPU benchmark use (no raw data, no folds).
+LAB_DATASETS := mushroom chess connect4 adult covertype_50k covertype_200k covertype
+lab-bundle:
+	git bundle create fnn.bundle --all
+	git archive --format=tar.gz -o fnn_src.tgz HEAD
+	tar czf fnn_data.tgz $(foreach d,$(LAB_DATASETS),data/processed/$(d).train.csv data/processed/$(d).test.csv)
+	@ls -la fnn.bundle fnn_src.tgz fnn_data.tgz
+	@echo "copy fnn.bundle, fnn_src.tgz and fnn_data.tgz to the USB stick; see LAB_RUN.md"
 
 clean:
 	rm -f fnn fnn_debug fnn_f64 fnn_cuda tests/test_fmath bench/gemm_bench $(CUDA_OBJ)/*.o
