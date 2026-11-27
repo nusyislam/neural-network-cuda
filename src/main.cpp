@@ -54,7 +54,12 @@ const char* USAGE =
     "  --dump-weights FILE     write final weights ('-' = stdout)\n"
     "  --dump-epochs PREFIX    write PREFIX.epoch<E>.weights (E=0 is the start) and\n"
     "                          PREFIX.epoch<E>.order (row order used in epoch E)\n"
-    "  --trace                 print O_j and Err_j of every unit for the first training step\n";
+    "  --trace                 print O_j and Err_j of every unit for the first training step\n"
+    "  --dump-predictions FILE write the predicted class id of every test row, one per line\n"
+    "  --kernel-timing         time every matrix operation (synchronously) and print KERNEL lines\n"
+    "GPU (./fnn_cuda only):\n"
+    "  --device N              CUDA device index                        [0]\n"
+    "  --exact                 bit-identical to ./fnn (CPU operation order and rounding; slower)\n";
 
 [[noreturn]] void die(const std::string& msg) {
     std::fprintf(stderr, "fnn: error: %s\n", msg.c_str());
@@ -73,7 +78,10 @@ struct Options {
     std::uint64_t seed = 1;
     double lr = 0.1, momentum = 0, l2 = 0, val_frac = 0, tol = 1e-6;
     long epochs = 100, batch = 1, patience = 10, log_every = 1;
-    bool trace = false;
+    bool trace = false, exact = false, kernel_timing = false;
+    int device = 0;
+    bool device_given = false;
+    std::string dump_predictions;
 };
 
 double to_double(const std::string& flag, const std::string& v) {
@@ -108,6 +116,14 @@ Options parse(int argc, char** argv, int start) {
         std::string a = argv[i];
         if (a == "--trace") {
             o.trace = true;
+            continue;
+        }
+        if (a == "--exact") {
+            o.exact = true;
+            continue;
+        }
+        if (a == "--kernel-timing") {
+            o.kernel_timing = true;
             continue;
         }
         if (a == "-h" || a == "--help") {
@@ -162,6 +178,11 @@ Options parse(int argc, char** argv, int start) {
         else if (a == "--folds") o.folds_path = v;
         else if (a == "--fold") o.fold = to_long(a, v);
         else if (a == "--dump-encoded") o.dump_encoded = v;
+        else if (a == "--dump-predictions") o.dump_predictions = v;
+        else if (a == "--device") {
+            o.device = static_cast<int>(to_long(a, v));
+            o.device_given = true;
+        }
         else if (a == "--scale") {
             if (v == "zscore") o.standardize = true;
             else if (v == "none") o.standardize = false;
@@ -200,31 +221,53 @@ void shuffle(std::vector<std::size_t>& p, std::mt19937_64& rng) {
     }
 }
 
-// Copies the rows idx[0..B) of `ds` into a contiguous batch.
-void gather(const Dataset& ds, const std::size_t* idx, std::size_t B, std::vector<real>& X, std::vector<int>& y) {
-    X.resize(B * ds.d);
-    y.resize(B);
-    for (std::size_t r = 0; r < B; ++r) {
-        std::copy(ds.X.begin() + idx[r] * ds.d, ds.X.begin() + (idx[r] + 1) * ds.d, X.begin() + r * ds.d);
-        y[r] = ds.y[idx[r]];
+// A dataset resident in backend memory (device memory for ./fnn_cuda): encoded inputs
+// and class ids, uploaded once.
+struct DeviceData {
+    std::size_t n = 0, d = 0;
+    mat::Buffer<real> X;
+    mat::Buffer<int> y;
+    // Moves the encoded inputs to the backend and frees the host copy (only the labels
+    // stay on the host, for macro-F1), so the data is never held twice for long.
+    void upload(Dataset& ds) {
+        n = ds.n;
+        d = ds.d;
+        X.upload(ds.X);
+        std::vector<real>().swap(ds.X);
+        y.upload(ds.y);
     }
-}
+};
 
-// Predicts every row (in chunks) and returns the predicted classes; also the mean loss.
-std::vector<int> predict_all(Network& net, const Dataset& ds, real l2, double* mean_loss) {
-    const std::size_t chunk = 1024;
-    std::vector<int> pred(ds.n);
-    std::vector<real> T;
+// Scratch buffers for predict_all (backend memory, sized for one chunk).
+struct EvalWork {
+    mat::Buffer<real> T;
+    mat::Buffer<int> pred;
+};
+
+// Runs the network over every row of `ds` in chunks of 1024. Everything stays on the
+// backend; only scalars come back: the mean loss (plus the L2 term) if mean_loss is
+// given, the number of correct predictions if correct is given, and the predicted
+// classes themselves only if preds is given (final test predictions).
+void predict_all(Network& net, const DeviceData& ds, real l2, double* mean_loss, std::size_t* correct,
+                 std::vector<int>* preds, EvalWork& w) {
+    const std::size_t chunk = 1024, K = net.n_outputs();
+    if (w.T.size() < chunk * K) w.T.resize(chunk * K);
+    if (w.pred.size() < chunk) w.pred.resize(chunk);
+    if (preds) preds->assign(ds.n, 0);
     double loss_sum = 0;
+    std::size_t ok = 0;
     for (std::size_t s = 0; s < ds.n; s += chunk) {
         std::size_t B = std::min(chunk, ds.n - s);
         net.forward(ds.X.data() + s * ds.d, B);
         if (mean_loss) {
-            net.make_targets(ds.y.data() + s, B, T);
-            loss_sum += net.loss(T.data(), B, 0) * static_cast<double>(B);
+            net.make_targets(ds.y.data() + s, B, w.T.data());
+            loss_sum += net.loss(w.T.data(), B, 0) * static_cast<double>(B);
         }
-        net.predict_classes(B, pred.data() + s);
+        if (correct || preds) net.predict_classes(B, w.pred.data());
+        if (correct) ok += mat::count_equal(w.pred.data(), ds.y.data() + s, B);
+        if (preds) mat::to_host(preds->data() + s, w.pred.data(), B * sizeof(int));
     }
+    if (correct) *correct = ok;
     if (mean_loss) {
         *mean_loss = loss_sum / static_cast<double>(ds.n);
         if (l2 != 0) {
@@ -233,8 +276,9 @@ std::vector<int> predict_all(Network& net, const Dataset& ds, real l2, double* m
             *mean_loss += 0.5 * l2 * w2;
         }
     }
-    return pred;
 }
+
+double frac(std::size_t k, std::size_t n) { return n ? static_cast<double>(k) / static_cast<double>(n) : 0.0; }
 
 double accuracy(const std::vector<int>& pred, const std::vector<int>& y) {
     std::size_t ok = 0;
@@ -281,7 +325,14 @@ void write_order(const std::string& path, const std::vector<std::size_t>& order)
     std::fclose(f);
 }
 
-int cmd_train(const Options& o) {
+int cmd_train(const Options& o, std::chrono::steady_clock::time_point t_start) {
+    if (!mat::is_gpu() && (o.exact || o.device_given))
+        die("--exact and --device are only available in ./fnn_cuda");
+    // ---- device (CUDA context creation; nothing on the CPU) ----
+    mat::DeviceInfo dev;
+    const double init_ms = mat::init(o.device, o.exact, &dev);
+    mat::set_kernel_timing(o.kernel_timing);
+
     if (o.train_path.empty()) die("train needs --train");
     const bool use_folds = !o.folds_path.empty();
     if (use_folds == !o.test_path.empty()) die("give either --test or --folds/--fold");
@@ -366,33 +417,50 @@ int cmd_train(const Options& o) {
         std::fprintf(stderr, ", %zu parameters\n", net.param_count());
     }
 
+    // ---- upload the encoded data once; it stays resident for the whole run ----
+    mat::Timer t_h2d;
+    DeviceData trainD, valD, testD;
+    trainD.upload(train);
+    if (val.n) valD.upload(val);
+    testD.upload(test);
+    const double h2d_ms = t_h2d.stop_ms();
+    EvalWork ew;
+
     // ---- train ----
     const real lr = static_cast<real>(o.lr), mom = static_cast<real>(o.momentum), l2 = static_cast<real>(o.l2);
     const std::size_t B_max = (o.batch == 0 || static_cast<std::size_t>(o.batch) > train.n) ? train.n : static_cast<std::size_t>(o.batch);
     std::mt19937_64 shuffle_rng(o.seed + 0x9e3779b97f4a7c15ULL);
     std::vector<std::size_t> order(train.n);
     for (std::size_t i = 0; i < train.n; ++i) order[i] = i;
-    std::vector<real> Xb, Tb;
-    std::vector<int> yb;
+    // Per-epoch row order: shuffled on the host (same RNG as always), uploaded once per
+    // epoch as int32 row indices; each batch is gathered on the backend from it.
+    std::vector<int> order_i(train.n);
+    mat::Buffer<int> order_dev(train.n), yb(B_max);
+    mat::Buffer<real> Xb(B_max * train.d), Tb(B_max * net.n_outputs());
 
     double best_val = INFINITY;
     long since_best = 0, epochs_run = 0;
-    std::vector<std::pair<std::vector<real>, std::vector<real>>> best_W;  // weights/biases at the best val loss
+    Network::Snapshot best_W;  // weights/biases at the best val loss
+    bool have_best = false;
     double log_ms = 0;
     bool traced = false, diverged = false;
     // Validation loss before training: the reference for divergence detection (not timed).
     double val_loss0 = NAN;
-    if (val.n) predict_all(net, val, l2, &val_loss0);
+    if (val.n) predict_all(net, valD, l2, &val_loss0, nullptr, nullptr, ew);
+    if (o.kernel_timing) mat::kernel_reset();  // time the training epochs only
 
-    auto t_train = std::chrono::steady_clock::now();
+    mat::Timer t_train;
     for (long epoch = 1; epoch <= o.epochs; ++epoch) {
         shuffle(order, shuffle_rng);
         if (!o.dump_epochs.empty()) write_order(o.dump_epochs + ".epoch" + std::to_string(epoch) + ".order", order);
+        for (std::size_t i = 0; i < train.n; ++i) order_i[i] = static_cast<int>(order[i]);
+        mat::to_device(order_dev.data(), order_i.data(), train.n * sizeof(int));
 
         for (std::size_t s = 0; s < train.n; s += B_max) {
             const std::size_t B = std::min(B_max, train.n - s);
-            gather(train, order.data() + s, B, Xb, yb);
-            net.make_targets(yb.data(), B, Tb);
+            mat::gather_rows(trainD.X.data(), order_dev.data() + s, Xb.data(), B, train.d);
+            mat::gather_labels(trainD.y.data(), order_dev.data() + s, yb.data(), B);
+            net.make_targets(yb.data(), B, Tb.data());
 
             // forward pass, backward pass (error terms + gradients), update
             net.forward(Xb.data(), B);
@@ -403,9 +471,10 @@ int cmd_train(const Options& o) {
                 std::printf("TRACE first step: batch of %zu, row %zu of the training file\n", B, order[s] + 1);
                 for (std::size_t l = 0; l < net.layers().size(); ++l) {
                     const Layer& L = net.layers()[l];
+                    const std::vector<real> A = L.A.host(), D = L.D.host();
                     for (std::size_t j = 0; j < L.n_out; ++j)
-                        std::printf("TRACE layer=%zu unit=%zu O=%.9g Err=%.9g\n", l + 1, j, static_cast<double>(L.A[j]),
-                                    -static_cast<double>(L.D[j]) * static_cast<double>(B));
+                        std::printf("TRACE layer=%zu unit=%zu O=%.9g Err=%.9g\n", l + 1, j, static_cast<double>(A[j]),
+                                    -static_cast<double>(D[j]) * static_cast<double>(B));
                 }
                 traced = true;
             }
@@ -416,16 +485,18 @@ int cmd_train(const Options& o) {
 
         double val_loss = NAN, val_acc = NAN;
         if (val.n) {
-            std::vector<int> vp = predict_all(net, val, l2, &val_loss);
-            val_acc = accuracy(vp, val.y);
+            std::size_t vc = 0;
+            predict_all(net, valD, l2, &val_loss, &vc, nullptr, ew);
+            val_acc = frac(vc, val.n);
         }
         if (o.log_every > 0 && (epoch % o.log_every == 0 || epoch == 1 || epoch == o.epochs)) {
             // Loss and accuracy on the whole training set with the weights at the end of this epoch.
             // This evaluation is only for the log, so its time is excluded from train_ms.
             auto t_log = std::chrono::steady_clock::now();
             double train_loss = 0;
-            std::vector<int> tp = predict_all(net, train, l2, &train_loss);
-            const double train_acc = accuracy(tp, train.y);
+            std::size_t tc = 0;
+            predict_all(net, trainD, l2, &train_loss, &tc, nullptr, ew);
+            const double train_acc = frac(tc, train.n);
             if (val.n)
                 std::fprintf(stderr, "epoch %5ld  loss %.6f  train_acc %.4f  val_loss %.6f  val_acc %.4f\n", epoch, train_loss,
                              train_acc, val_loss, val_acc);
@@ -443,40 +514,66 @@ int cmd_train(const Options& o) {
             if (val_loss < best_val) {
                 best_val = val_loss;
                 since_best = 0;
-                best_W.clear();
-                for (const Layer& L : net.layers()) best_W.push_back({L.W, L.b});
+                net.snapshot(best_W);
+                have_best = true;
             } else if (++since_best >= o.patience) {
                 std::fprintf(stderr, "early stop at epoch %ld (best val_loss %.6f, %ld epochs ago)\n", epoch, best_val, since_best);
                 break;
             }
         }
     }
-    if (val.n && o.patience > 0 && !best_W.empty())  // restore the weights with the lowest validation loss
-        for (std::size_t l = 0; l < net.layers().size(); ++l) {
-            net.layers()[l].W = best_W[l].first;
-            net.layers()[l].b = best_W[l].second;
-        }
-    double train_ms = ms_since(t_train) - log_ms;
+    if (val.n && o.patience > 0 && have_best) net.restore(best_W);  // the weights with the lowest validation loss
+    const double train_ms = t_train.stop_ms() - log_ms;
+    if (o.kernel_timing) {
+        mat::set_kernel_timing(false);
+        mat::kernel_report(stdout);
+    }
 
-    // ---- predict ----
-    auto t_pred = std::chrono::steady_clock::now();
-    std::vector<int> pred = predict_all(net, test, 0, nullptr);
-    double predict_ms = ms_since(t_pred);
+    // ---- predict (on the backend; the predicted classes are the only array copied back) ----
+    mat::Timer t_pred;
+    std::vector<int> pred;
+    predict_all(net, testD, 0, nullptr, nullptr, &pred, ew);
+    const double predict_ms = t_pred.stop_ms();
+    if (!o.dump_predictions.empty()) {
+        FILE* f = std::fopen(o.dump_predictions.c_str(), "w");
+        if (!f) die("cannot write '" + o.dump_predictions + "'");
+        for (int p : pred) std::fprintf(f, "%d\n", p);
+        std::fclose(f);
+    }
 
     if (!o.dump_weights.empty()) net.save_weights(o.dump_weights);
     // Accuracy on the training rows (excluding validation rows), final weights; not timed.
-    const double train_acc = accuracy(predict_all(net, train, 0, nullptr), train.y);
+    std::size_t train_correct = 0;
+    predict_all(net, trainD, 0, nullptr, &train_correct, nullptr, ew);
+    const double train_acc = frac(train_correct, train.n);
     // Validation accuracy/loss of the final (restored) weights, for model selection; not timed.
     char val_buf[96] = "val_acc=NA val_loss=NA";
     if (val.n) {
         double vl = 0;
-        std::vector<int> vp = predict_all(net, val, l2, &vl);
-        std::snprintf(val_buf, sizeof val_buf, "val_acc=%.6f val_loss=%.6f", accuracy(vp, val.y), vl);
+        std::size_t vc = 0;
+        predict_all(net, valD, l2, &vl, &vc, nullptr, ew);
+        std::snprintf(val_buf, sizeof val_buf, "val_acc=%.6f val_loss=%.6f", frac(vc, val.n), vl);
     }
 
-    std::printf("SUMMARY train_acc=%.6f %s test_acc=%.6f macro_f1=%.6f epochs=%ld diverged=%d params=%zu load_ms=%.3f train_ms=%.3f predict_ms=%.3f peak_rss_kb=%ld\n",
+    std::string gpu_fields;
+    if (mat::is_gpu()) {
+        std::string name = dev.name;
+        for (char& ch : name)
+            if (ch == ' ') ch = '_';
+        char buf[512];
+        std::snprintf(buf, sizeof buf,
+                      " device=%d device_name=%s cc=%d.%d exact=%d init_ms=%.3f h2d_ms=%.3f gpu_peak_mb=%.1f integrated=%d",
+                      dev.device, name.c_str(), dev.cc_major, dev.cc_minor, o.exact ? 1 : 0, init_ms, h2d_ms,
+                      static_cast<double>(mat::peak_device_bytes()) / (1024.0 * 1024.0), dev.integrated ? 1 : 0);
+        gpu_fields = buf;
+        std::printf("GPU device=%d name=\"%s\" cc=%d.%d sms=%d clock_mhz=%.0f peak_gflops=%.0f mem_mb=%.0f integrated=%d\n",
+                    dev.device, dev.name.c_str(), dev.cc_major, dev.cc_minor, dev.sms, dev.clock_mhz, dev.peak_gflops,
+                    static_cast<double>(dev.mem_total) / (1024.0 * 1024.0), dev.integrated ? 1 : 0);
+    }
+    const double wall_ms = ms_since(t_start);
+    std::printf("SUMMARY train_acc=%.6f %s test_acc=%.6f macro_f1=%.6f epochs=%ld diverged=%d params=%zu load_ms=%.3f train_ms=%.3f predict_ms=%.3f peak_rss_kb=%ld wall_ms=%.3f%s\n",
                 train_acc, val_buf, accuracy(pred, test.y), macro_f1(pred, test.y, K), epochs_run, diverged ? 1 : 0, net.param_count(), load_ms, train_ms, predict_ms,
-                peak_rss_kb());
+                peak_rss_kb(), wall_ms, gpu_fields.c_str());
     return 0;
 }
 
@@ -492,9 +589,10 @@ int main(int argc, char** argv) {
         std::fputs(USAGE, stdout);
         return 0;
     }
+    const auto t_start = std::chrono::steady_clock::now();
     Options o = parse(argc, argv, 2);
     try {
-        if (cmd == "train") return cmd_train(o);
+        if (cmd == "train") return cmd_train(o, t_start);
         if (cmd == "gradcheck") return run_gradcheck(o.seed, o.tol);
     } catch (const std::exception& e) {
         die(e.what());

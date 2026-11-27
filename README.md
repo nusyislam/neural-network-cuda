@@ -222,6 +222,70 @@ cannot use FMA where the release build contracts (e.g. `sgd_update`). Its weight
 therefore differ from `./fnn` in the last bits; this was already true at `v0-baseline`.
 Use `./fnn` for any identity comparison.
 
+## GPU build (`./fnn_cuda`)
+
+```sh
+make cuda        # ./fnn_cuda; needs nvcc (CPU targets and `make test` never do)
+make test-cuda   # GPU tests (skips cleanly without a GPU)
+```
+
+**Building.**
+- **Code split.** Only `src/matrix_cuda.cu` (plus `gemm_kernel.cuh`) goes through nvcc. It
+  implements the same `mat::` interface as `src/matrix.cpp`. The rest (`network.cpp`,
+  `data.cpp`, `main.cpp`, `gradcheck.cpp`) is compiled by `$(CXX)` with the same flags
+  as `./fnn`, which also links the binary. Loading, encoding, initialization, shuffling,
+  early stopping and output are therefore the same code and give the same numbers.
+- **Host compiler.** `scripts/find_nvcc_host.sh` picks the first host compiler nvcc
+  accepts. nvcc 12.4 rejects g++ 15, so on the dev machine it uses g++-13.
+- **Targets.** SASS for sm_89 (RTX 4070) and sm_87 (Jetson Orin), plus PTX.
+- **Flags.** `-fmad=false -ftz=false -prec-div=true -prec-sqrt=true`.
+
+**Usage.** Same CLI as `./fnn`, plus:
+- `--device N`: CUDA device index.
+- `--exact`: bit-identical to `./fnn`.
+- `--kernel-timing`: per-operation times and GFLOP/s, also available in `./fnn`.
+- `--dump-predictions FILE`: also in `./fnn`.
+
+**What stays on the GPU.** The encoded data is uploaded once. Each epoch's shuffled row
+order, which comes from the same host RNG as the CPU's, is uploaded as int32 indices, and
+every mini-batch is gathered on the device. Weights, gradients, momentum and the
+early-stopping snapshot never leave the GPU. Validation loss and accuracy, and test
+predictions, are computed on the GPU. Only scalars and the final predictions are copied
+back.
+
+**SUMMARY fields of `./fnn_cuda`**, in addition to `./fnn`'s:
+- `device`, `device_name`, `cc`, `exact`, `integrated`.
+- `init_ms`: CUDA context creation.
+- `h2d_ms`: uploading the encoded data.
+- `train_ms`: cudaEvents around the epoch loop.
+- `predict_ms`: test forward pass plus copying back the predictions.
+- `wall_ms`: the whole process; `./fnn` reports it too.
+- `gpu_peak_mb`: peak device memory in use since init, from `cudaMemGetInfo` after
+  every allocation.
+
+`peak_rss_kb` is the host's VmHWM as before. It is ~100 MB larger for `./fnn_cuda`
+because of the CUDA runtime. A `GPU name=... sms=... peak_gflops=...` line comes before
+SUMMARY.
+
+**Jetson.** Host and GPU share the same physical RAM (`integrated=1`). Peak RSS and
+`gpu_peak_mb` then come out of the same 7.4 GB, and "H2D" copies are memory-to-memory.
+
+**Exact arithmetic on both builds.** `src/matrix.cpp` is now compiled without
+floating-point contraction (`#pragma GCC optimize("fp-contract=off")`). Every fused
+multiply-add is an explicit `std::fma`, placed exactly where GCC had contracted the
+v0-baseline code. exp and tanh come from `src/fmath.h`: explicit ports of glibc 2.43's
+`expf` (FMA variant) and `tanhf` (CORE-MATH, correctly rounded).
+- **Checked exhaustively.** `tests/test_fmath` (run by `make test`) compares both against
+  the host libm on all 2³² float inputs: 0 differ on the dev machine. The float build's
+  results are therefore unchanged (`make verify-baseline` passes; 48 extra configs
+  checked byte for byte).
+- **Machine-independent.** They no longer depend on the host's libm or compiler, so a
+  Jetson computes exactly what `./fnn_cuda --exact` computes. Its own glibc 2.39 `tanhf`
+  differs from 2.43's.
+- **`./fnn_f64`.** It uses the same explicit FMAs and the host libm in double. Its
+  gradient-check maximum relative error moved from 1.107e-8 to 1.258e-8, still far below
+  1e-6.
+
 ## Experiments
 
 ```sh
@@ -466,6 +530,8 @@ Each dataset also has its own marker, so color is not the only cue.
 | `src/data.h/.cpp` | CSV loading (each cell stored as a per-column dictionary id, 4 bytes per cell), folds files, the feature `Encoder`, label encoding |
 | `src/gradcheck.cpp` | finite-difference gradient check (`fnn gradcheck`) |
 | `src/main.cpp` | CLI, training loop, metrics, timing |
+| `src/fmath.h` | explicit ports of glibc's expf/tanhf, shared by CPU and GPU |
+| `src/matrix_cuda.cu`, `src/gemm_kernel.cuh` | the `mat::` interface in CUDA (./fnn_cuda) |
 | `scripts/download_data.sh`, `preprocess.py`, `make_splits.py` | UCI data pipeline, copied from dtree |
 | `scripts/verify_data.sh` | checksum comparison with dtree's `data/processed/` |
 | `scripts/dataset_stats.py` | `results/dataset_stats.csv` |

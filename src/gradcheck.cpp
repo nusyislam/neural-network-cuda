@@ -32,13 +32,17 @@ double rand_sym(std::mt19937_64& rng, double a) {
 }
 
 // Smallest |pre-activation| over the hidden ReLU units for one input row.
-double relu_margin(Network& net, const real* x) {
-    net.forward(x, 1);
+double relu_margin(Network& net, const real* x, std::size_t d) {
+    mat::Buffer<real> xb;
+    xb.upload(std::vector<real>(x, x + d));
+    net.forward(xb.data(), 1);
     double m = INFINITY;
     const auto& Ls = net.layers();
     for (std::size_t l = 0; l + 1 < Ls.size(); ++l)
-        if (Ls[l].act == Activation::Relu)
-            for (std::size_t j = 0; j < Ls[l].n_out; ++j) m = std::min(m, std::fabs(static_cast<double>(Ls[l].Z[j])));
+        if (Ls[l].act == Activation::Relu) {
+            const std::vector<real> Z = Ls[l].Z.host();
+            for (std::size_t j = 0; j < Ls[l].n_out; ++j) m = std::min(m, std::fabs(static_cast<double>(Z[j])));
+        }
     return m;
 }
 
@@ -47,13 +51,17 @@ std::vector<bool> hidden_signs(const Network& net, std::size_t B) {
     std::vector<bool> s;
     const auto& Ls = net.layers();
     for (std::size_t l = 0; l + 1 < Ls.size(); ++l)
-        if (Ls[l].act == Activation::Relu)
-            for (std::size_t i = 0; i < B * Ls[l].n_out; ++i) s.push_back(Ls[l].Z[i] > 0);
+        if (Ls[l].act == Activation::Relu) {
+            const std::vector<real> Z = Ls[l].Z.host();
+            for (std::size_t i = 0; i < B * Ls[l].n_out; ++i) s.push_back(Z[i] > 0);
+        }
     return s;
 }
 
 // Returns the max relative error against the 4th-order stencil; worst2 receives it for the plain 2-point stencil.
-double check_one(Network& net, const std::vector<real>& X, const std::vector<real>& T, std::size_t B, real l2,
+// X and T are backend memory; parameters are perturbed one at a time with single-element
+// uploads, so this also works for a device backend.
+double check_one(Network& net, const mat::Buffer<real>& X, const mat::Buffer<real>& T, std::size_t B, real l2,
                  std::size_t& n_checked, double& worst2, int& kinks) {
     worst2 = 0;
     kinks = 0;
@@ -63,17 +71,21 @@ double check_one(Network& net, const std::vector<real>& X, const std::vector<rea
     double worst = 0;
     const std::vector<bool> signs0 = hidden_signs(net, B);
     // Loss with one parameter temporarily set to p0 + delta.
-    auto loss_at = [&](real& p, double p0, double delta) {
-        p = static_cast<real>(p0 + delta);
+    auto set = [](real* p, double v) {
+        const real x = static_cast<real>(v);
+        mat::to_device(p, &x, sizeof x);
+    };
+    auto loss_at = [&](real* p, double p0, double delta) {
+        set(p, p0 + delta);
         net.forward(X.data(), B);
         if (hidden_signs(net, B) != signs0) ++kinks;
         return net.loss(T.data(), B, l2);
     };
     for (Layer& L : net.layers()) {
         // Copy the analytic gradients so nothing below can disturb them.
-        std::vector<real> gW = L.dW, gb = L.db;
-        auto probe = [&](real& p, real analytic) {
-            const double p0 = static_cast<double>(p);
+        const std::vector<real> gW = L.dW.host(), gb = L.db.host(), W0 = L.W.host(), b0 = L.b.host();
+        auto probe = [&](real* p, real value, real analytic) {
+            const double p0 = static_cast<double>(value);
             // Plain central difference (L(p+h) - L(p-h)) / 2h, h = 1e-5.
             const double h2 = 1e-5;
             double fd2 = (loss_at(p, p0, h2) - loss_at(p, p0, -h2)) / (2 * h2);
@@ -84,7 +96,7 @@ double check_one(Network& net, const std::vector<real>& X, const std::vector<rea
             const double h4 = 1e-3;
             double fd4 = (8 * (loss_at(p, p0, h4) - loss_at(p, p0, -h4)) - (loss_at(p, p0, 2 * h4) - loss_at(p, p0, -2 * h4))) /
                          (12 * h4);
-            p = static_cast<real>(p0);
+            set(p, p0);
             const double a = static_cast<double>(analytic);
             // Relative error with a small floor so gradients that are ~0 in both
             // computations do not divide by zero.
@@ -93,8 +105,8 @@ double check_one(Network& net, const std::vector<real>& X, const std::vector<rea
             worst = std::max(worst, rel(fd4));
             ++n_checked;
         };
-        for (std::size_t i = 0; i < L.W.size(); ++i) probe(L.W[i], gW[i]);
-        for (std::size_t i = 0; i < L.b.size(); ++i) probe(L.b[i], gb[i]);
+        for (std::size_t i = 0; i < L.W.size(); ++i) probe(L.W.data() + i, W0[i], gW[i]);
+        for (std::size_t i = 0; i < L.b.size(); ++i) probe(L.b.data() + i, b0[i], gb[i]);
     }
     return worst;
 }
@@ -133,8 +145,11 @@ int run_gradcheck(std::uint64_t seed, double tol) {
                 for (real l2 : l2s) {
                     Network net(sizes, act, om);
                     net.init_weights(InitMode::Xavier, rng);
-                    for (Layer& L : net.layers())  // non-zero biases so they are exercised too
-                        for (real& b : L.b) b = static_cast<real>(rand_sym(rng, 0.5));
+                    for (Layer& L : net.layers()) {  // non-zero biases so they are exercised too
+                        std::vector<real> b(L.b.size());
+                        for (real& x : b) x = static_cast<real>(rand_sym(rng, 0.5));
+                        L.b.upload(b);
+                    }
                     // Random inputs. ReLU is not differentiable at 0, and a finite difference
                     // that straddles the kink is meaningless, so for ReLU networks each row
                     // is redrawn until every hidden pre-activation is at least 0.05 from 0
@@ -144,18 +159,21 @@ int run_gradcheck(std::uint64_t seed, double tol) {
                     for (std::size_t r = 0; r < B; ++r) {
                         for (int tries = 0;; ++tries) {
                             for (std::size_t k = 0; k < d; ++k) X[r * d + k] = static_cast<real>(rand_sym(rng, 1.5));
-                            if (act != Activation::Relu || tries >= 10000 || relu_margin(net, X.data() + r * d) >= 0.05) break;
+                            if (act != Activation::Relu || tries >= 10000 || relu_margin(net, X.data() + r * d, d) >= 0.05) break;
                         }
                     }
                     std::vector<int> y(B);
                     for (std::size_t r = 0; r < B; ++r) y[r] = static_cast<int>(rng() % K);
-                    std::vector<real> T;
-                    net.make_targets(y.data(), B, T);
+                    mat::Buffer<int> yb;
+                    yb.upload(y);
+                    mat::Buffer<real> Xb, T(B * net.n_outputs());
+                    Xb.upload(X);
+                    net.make_targets(yb.data(), B, T.data());
 
                     std::size_t n_checked = 0;
                     double err2 = 0;
                     int kinks = 0;
-                    double err = check_one(net, X, T, B, l2, n_checked, err2, kinks);
+                    double err = check_one(net, Xb, T, B, l2, n_checked, err2, kinks);
                     total_kinks += kinks;
                     overall2 = std::max(overall2, err2);
                     total_params += n_checked;

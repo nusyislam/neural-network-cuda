@@ -19,12 +19,12 @@ Network::Network(const std::vector<std::size_t>& sizes, Activation hidden, Outpu
         L.n_out = sizes[l + 1];
         bool is_output = (l + 2 == sizes.size());
         L.act = is_output ? Activation::Sigmoid : hidden;  // output act only used in Sigmoid mode
-        L.W.assign(L.n_in * L.n_out, 0);
-        L.b.assign(L.n_out, 0);
-        L.dW.assign(L.W.size(), 0);
-        L.db.assign(L.b.size(), 0);
-        L.vW.assign(L.W.size(), 0);
-        L.vb.assign(L.b.size(), 0);
+        L.W.resize(L.n_in * L.n_out);  // zero-filled
+        L.b.resize(L.n_out);
+        L.dW.resize(L.W.size());
+        L.db.resize(L.b.size());
+        L.vW.resize(L.W.size());
+        L.vb.resize(L.b.size());
         layers_.push_back(std::move(L));
     }
 }
@@ -41,27 +41,29 @@ double normal(std::mt19937_64& rng) {  // Box-Muller
 }  // namespace
 
 void Network::init_weights(InitMode mode, std::mt19937_64& rng) {
+    // Drawn on the host (same RNG stream in every build), then uploaded.
     for (Layer& L : layers_) {
+        std::vector<real> W(L.W.size()), b(L.b.size());
         double fan_in = static_cast<double>(L.n_in), fan_out = static_cast<double>(L.n_out);
         switch (mode) {
             case InitMode::Uniform:
                 // Textbook style: small random numbers in [-0.5, 0.5] for weights and biases.
-                for (real& w : L.W) w = static_cast<real>(uniform(rng, -0.5, 0.5));
-                for (real& b : L.b) b = static_cast<real>(uniform(rng, -0.5, 0.5));
+                for (real& w : W) w = static_cast<real>(uniform(rng, -0.5, 0.5));
+                for (real& x : b) x = static_cast<real>(uniform(rng, -0.5, 0.5));
                 break;
             case InitMode::Xavier: {
                 double r = std::sqrt(6.0 / (fan_in + fan_out));  // Glorot uniform
-                for (real& w : L.W) w = static_cast<real>(uniform(rng, -r, r));
-                for (real& b : L.b) b = 0;
+                for (real& w : W) w = static_cast<real>(uniform(rng, -r, r));
                 break;
             }
             case InitMode::He: {
                 double s = std::sqrt(2.0 / fan_in);  // He normal
-                for (real& w : L.W) w = static_cast<real>(s * normal(rng));
-                for (real& b : L.b) b = 0;
+                for (real& w : W) w = static_cast<real>(s * normal(rng));
                 break;
             }
         }
+        L.W.upload(W);
+        L.b.upload(b);
         mat::fill_zero(L.vW.data(), L.vW.size());
         mat::fill_zero(L.vb.data(), L.vb.size());
     }
@@ -70,9 +72,9 @@ void Network::init_weights(InitMode mode, std::mt19937_64& rng) {
 void Network::ensure_batch(std::size_t B) {
     if (B <= batch_cap_) return;
     for (Layer& L : layers_) {
-        L.Z.assign(B * L.n_out, 0);
-        L.A.assign(B * L.n_out, 0);
-        L.D.assign(B * L.n_out, 0);
+        L.Z.resize(B * L.n_out);
+        L.A.resize(B * L.n_out);
+        L.D.resize(B * L.n_out);
     }
     batch_cap_ = B;
 }
@@ -192,30 +194,24 @@ double Network::train_step(const real* X, const real* T, std::size_t B, real lr,
 // Targets and predictions
 // ---------------------------------------------------------------------------
 
-void Network::make_targets(const int* y, std::size_t B, std::vector<real>& T) const {
-    const std::size_t K = n_outputs();
-    T.assign(B * K, 0);
-    for (std::size_t r = 0; r < B; ++r) {
-        if (K == 1)
-            T[r] = static_cast<real>(y[r]);  // binary, single sigmoid unit: target 0 or 1
-        else
-            T[r * K + static_cast<std::size_t>(y[r])] = 1;
+void Network::make_targets(const int* y, std::size_t B, real* T) const { mat::make_targets(y, T, B, n_outputs()); }
+
+void Network::predict_classes(std::size_t B, int* out) const {
+    mat::argmax_rows(layers_.back().A.data(), out, B, layers_.back().n_out);
+}
+
+void Network::snapshot(Snapshot& s) const {
+    s.resize(layers_.size());
+    for (std::size_t l = 0; l < layers_.size(); ++l) {
+        s[l].first.copy_from(layers_[l].W);
+        s[l].second.copy_from(layers_[l].b);
     }
 }
 
-void Network::predict_classes(std::size_t B, int* out) const {
-    const Layer& L = layers_.back();
-    const std::size_t K = L.n_out;
-    for (std::size_t r = 0; r < B; ++r) {
-        const real* a = L.A.data() + r * K;
-        if (K == 1) {
-            out[r] = a[0] >= real(0.5) ? 1 : 0;
-        } else {
-            std::size_t best = 0;
-            for (std::size_t j = 1; j < K; ++j)
-                if (a[j] > a[best]) best = j;
-            out[r] = static_cast<int>(best);
-        }
+void Network::restore(const Snapshot& s) {
+    for (std::size_t l = 0; l < layers_.size(); ++l) {
+        layers_[l].W.copy_from(s[l].first);
+        layers_[l].b.copy_from(s[l].second);
     }
 }
 
@@ -233,13 +229,14 @@ void Network::save_weights(const std::string& path) const {
     std::fprintf(f, "\n# per layer: 'layer <l> <n_in> <n_out>', n_in rows of w_ij (row i = from-unit i), then 1 row of biases theta_j\n");
     for (std::size_t l = 0; l < layers_.size(); ++l) {
         const Layer& L = layers_[l];
+        const std::vector<real> W = L.W.host(), b = L.b.host();
         std::fprintf(f, "layer %zu %zu %zu\n", l, L.n_in, L.n_out);
         for (std::size_t i = 0; i < L.n_in; ++i) {
             for (std::size_t j = 0; j < L.n_out; ++j)
-                std::fprintf(f, "%s%.*g", j ? " " : "", prec, static_cast<double>(L.W[i * L.n_out + j]));
+                std::fprintf(f, "%s%.*g", j ? " " : "", prec, static_cast<double>(W[i * L.n_out + j]));
             std::fprintf(f, "\n");
         }
-        for (std::size_t j = 0; j < L.n_out; ++j) std::fprintf(f, "%s%.*g", j ? " " : "", prec, static_cast<double>(L.b[j]));
+        for (std::size_t j = 0; j < L.n_out; ++j) std::fprintf(f, "%s%.*g", j ? " " : "", prec, static_cast<double>(b[j]));
         std::fprintf(f, "\n");
     }
     if (f == stdout)
@@ -285,8 +282,11 @@ void Network::load_weights(const std::string& path) {
               << " is " << L.n_in << "x" << L.n_out << " (check --hidden and the data's feature/class count)";
             throw std::runtime_error(m.str());
         }
-        for (real& w : L.W) w = static_cast<real>(num("weight"));
-        for (real& b : L.b) b = static_cast<real>(num("bias"));
+        std::vector<real> W(L.W.size()), b(L.b.size());
+        for (real& w : W) w = static_cast<real>(num("weight"));
+        for (real& x : b) x = static_cast<real>(num("bias"));
+        L.W.upload(W);
+        L.b.upload(b);
         mat::fill_zero(L.vW.data(), L.vW.size());
         mat::fill_zero(L.vb.data(), L.vb.size());
     }

@@ -7,3 +7,7 @@ __pycache__/
 *.o
 data/raw/
 data/processed/
+build/
+fnn_cuda
+tests/test_fmath
+bench/gemm_bench

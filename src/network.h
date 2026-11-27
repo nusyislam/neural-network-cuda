@@ -16,6 +16,8 @@
 #include <string>
 #include <vector>
 
+#include <utility>
+
 #include "matrix.h"
 
 enum class OutputMode { Softmax, Sigmoid };
@@ -24,13 +26,14 @@ enum class InitMode { Uniform, Xavier, He };
 struct Layer {
     std::size_t n_in = 0, n_out = 0;
     Activation act = Activation::Sigmoid;  // unused for a softmax output layer
-    std::vector<real> W, b;                // weights [n_in x n_out], biases [n_out]
-    std::vector<real> dW, db;              // gradients of the batch loss
-    std::vector<real> vW, vb;              // momentum velocities
+    // All arrays live in backend memory (host for ./fnn, device for ./fnn_cuda).
+    mat::Buffer<real> W, b;                // weights [n_in x n_out], biases [n_out]
+    mat::Buffer<real> dW, db;              // gradients of the batch loss
+    mat::Buffer<real> vW, vb;              // momentum velocities
     // Per-batch buffers, sized [batch x n_out]:
-    std::vector<real> Z;  // net inputs I_j
-    std::vector<real> A;  // outputs O_j
-    std::vector<real> D;  // dE/dI_j (= -Err_j), "delta"
+    mat::Buffer<real> Z;  // net inputs I_j
+    mat::Buffer<real> A;  // outputs O_j
+    mat::Buffer<real> D;  // dE/dI_j (= -Err_j), "delta"
 };
 
 class Network {
@@ -57,12 +60,19 @@ public:
     // One training step = forward + backward + update.
     double train_step(const real* X, const real* T, std::size_t B, real lr, real momentum, real l2);
 
-    // Builds the target matrix for integer labels (one-hot, or a single 0/1 column
-    // for a binary problem with a single sigmoid output unit).
-    void make_targets(const int* y, std::size_t B, std::vector<real>& T) const;
+    // Builds the target matrix T [B x n_outputs] (backend memory) for the class ids y
+    // (backend memory): one-hot, or a single 0/1 column for a binary problem with a
+    // single sigmoid output unit.
+    void make_targets(const int* y, std::size_t B, real* T) const;
 
-    // Predicted class for each row of the current outputs (call after forward).
+    // Predicted class for each row of the current outputs (call after forward), written
+    // to `out` in backend memory.
     void predict_classes(std::size_t B, int* out) const;
+
+    // Copies of all weights and biases (backend memory), for early stopping.
+    using Snapshot = std::vector<std::pair<mat::Buffer<real>, mat::Buffer<real>>>;
+    void snapshot(Snapshot& s) const;
+    void restore(const Snapshot& s);
 
     std::size_t n_inputs() const { return layers_.front().n_in; }
     std::size_t n_outputs() const { return layers_.back().n_out; }

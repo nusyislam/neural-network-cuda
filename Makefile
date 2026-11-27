@@ -9,12 +9,45 @@ FLAGS_fnn       := -O3 -march=native
 FLAGS_fnn_f64   := -O3 -march=native -DFNN_DOUBLE
 FLAGS_fnn_debug := -g -O1 -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=undefined
 
-.PHONY: all clean test data examples venv verify-data verify-baseline sweeps bench compare plots
+.PHONY: all clean test data examples venv verify-data verify-baseline sweeps bench compare plots \
+        cuda test-cuda bench-gpu bench-gpu-quick lab-bundle
 
 all: fnn fnn_debug fnn_f64
 
 fnn fnn_debug fnn_f64: %: $(SRCS) $(HDRS)
 	$(CXX) $(CXXSTD) $(FLAGS_$@) $(SRCS) -o $@ -lm
+
+# Exhaustive check of src/fmath.h (expf, tanhf ports) against this host's libm.
+tests/test_fmath: tests/test_fmath.cpp src/fmath.h
+	$(CXX) -std=c++17 -O2 -march=native -pthread tests/test_fmath.cpp -o $@
+
+# ---- CUDA build (./fnn_cuda). Only the CUDA targets evaluate any of this, so the CPU
+# build and `make test` never need nvcc. ----
+NVCC      ?= $(firstword $(shell command -v nvcc 2>/dev/null) $(wildcard /usr/local/cuda/bin/nvcc))
+# Host compiler nvcc accepts (nvcc 12.4 rejects g++ > 13); override with NVCC_HOST=g++-13.
+NVCC_HOST ?= $(shell scripts/find_nvcc_host.sh $(NVCC))
+CUDA_HOME ?= $(abspath $(dir $(NVCC))..)
+CUDA_LIBDIRS = $(wildcard $(CUDA_HOME)/lib64 $(CUDA_HOME)/targets/*/lib)
+comma := ,
+# SASS for the RTX 4070 (sm_89) and Jetson Orin (sm_87), plus PTX for newer GPUs.
+CUDA_GENCODE ?= -gencode arch=compute_87,code=sm_87 -gencode arch=compute_89,code=sm_89 \
+                -gencode arch=compute_89,code=compute_89
+# -fmad=false -ftz=false -prec-div=true -prec-sqrt=true: no contraction, no denormal
+# flushing, IEEE division; required for --exact (see GPU_DESIGN.md).
+NVCCFLAGS = -std=c++17 -O3 -fmad=false -ftz=false -prec-div=true -prec-sqrt=true -Xcompiler -O2 $(CUDA_GENCODE)
+CUDA_OBJ  := build/cuda
+HOST_SRCS := src/network.cpp src/data.cpp src/gradcheck.cpp src/main.cpp
+
+cuda: fnn_cuda
+
+fnn_cuda: $(HOST_SRCS) $(HDRS) src/matrix_cuda.cu src/gemm_kernel.cuh
+	@test -n "$(NVCC)" || { echo "error: nvcc not found (export PATH=/usr/local/cuda/bin:$$PATH)" >&2; exit 1; }
+	@test -n "$(NVCC_HOST)" || { echo "error: no host compiler accepted by $(NVCC); set NVCC_HOST=g++-N" >&2; exit 1; }
+	@echo "nvcc: $$($(NVCC) --version | grep -o 'release [0-9.]*'); host compiler for nvcc: $(NVCC_HOST) ($$($(NVCC_HOST) -dumpfullversion)); C++ parts and link: $(CXX) ($$($(CXX) -dumpfullversion))"
+	@mkdir -p $(CUDA_OBJ)
+	$(NVCC) $(NVCCFLAGS) -ccbin $(NVCC_HOST) -c src/matrix_cuda.cu -o $(CUDA_OBJ)/matrix_cuda.o
+	$(CXX) $(CXXSTD) $(FLAGS_fnn) $(HOST_SRCS) $(CUDA_OBJ)/matrix_cuda.o -o $@ \
+	  $(addprefix -L,$(CUDA_LIBDIRS)) $(addprefix -Wl$(comma)-rpath$(comma),$(CUDA_LIBDIRS)) -lcudart -lm
 
 # Python environment for the data generator and the NumPy reference.
 # requirements.txt pins the versions used by ~/dtree, so make_splits.py
@@ -60,10 +93,11 @@ examples: $(VENV_OK)
 	$(PYTHON) scripts/make_datasets.py data/examples
 
 # Full validation suite on ./fnn and ./fnn_debug (sanitizers); gradient check on ./fnn_f64.
-test: all $(VENV_OK)
+test: all tests/test_fmath $(VENV_OK)
+	tests/test_fmath
 	ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 UBSAN_OPTIONS=print_stacktrace=1 \
 	  $(PYTHON) tests/run_tests.py --bins ./fnn ./fnn_debug --f64 ./fnn_f64 --python $(PYTHON)
 
 clean:
-	rm -f fnn fnn_debug fnn_f64
+	rm -f fnn fnn_debug fnn_f64 fnn_cuda tests/test_fmath bench/gemm_bench $(CUDA_OBJ)/*.o
 	rm -rf tests/out
