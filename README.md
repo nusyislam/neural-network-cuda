@@ -305,6 +305,50 @@ v0-baseline code. exp and tanh come from `src/fmath.h`: explicit ports of glibc 
   gradient-check maximum relative error moved from 1.107e-8 to 1.258e-8, still far below
   1e-6.
 
+### GPU benchmarks (`make bench-gpu`, `scripts/run_gpu_bench.py`)
+
+**How it runs.**
+- **Requirements.** Python standard library only, so it runs on the lab machines.
+  Resumable, with one row per run; every row records the hostname and the device.
+  `--quick` runs a reduced subset (49 s on the 4070; budget ~10 min on a Jetson Orin
+  Nano). The full run took 7 min 35 s on the 4070.
+- **End-to-end** (`results/gpu_<host>.csv`): the tuned config of every dataset, 70/30
+  split, 10 fixed epochs (`--patience 0`), the same work on both, median of 3.
+- **Sweep** (`results/gpu_sweep_<host>.csv`): covertype_200k, batch × width, 3 epochs.
+- **Kernels** (`results/gpu_kernels_<host>.csv`): per-operation time for one epoch of
+  the tuned covertype config (`--kernel-timing`), plus `bench/gemm_bench`, the tiled GEMM
+  against cuBLAS SGEMM (cuBLAS is used only in that micro-benchmark).
+- **Machine** (`results/gpu_machine_<host>.txt`): CPU, RAM, GPU, driver, nvcc and the
+  power mode.
+
+**RTX 4070 vs i7-14700K (one core), end-to-end, tuned configs, 10 epochs (train ms, median of 3):**
+
+| dataset | CPU | GPU | GPU + init + upload | speedup (train) | speedup (incl.) | GPU --exact | test acc CPU / GPU |
+|---|---|---|---|---|---|---|---|
+| mushroom (1×64, batch 32) | 24 | 163 | 320 | 0.15× | 0.07× | 174 | 100.00 / 100.00 |
+| chess (2×128, batch 8) | 163 | 387 | 534 | 0.42× | 0.31× | 402 | 97.91 / 98.33 |
+| connect4 (3×256, batch 128) | 5,869 | 1,154 | 1,313 | **5.08×** | 4.47× | 1,237 | 79.03 / 78.86 |
+| adult (1×256, batch 128) | 525 | 320 | 468 | 1.64× | 1.12× | 340 | 85.69 / 85.69 |
+| covertype_50k (3×128 tanh, batch 128) | 1,704 | 644 | 799 | 2.65× | 2.13× | 675 | 77.19 / 77.19 |
+| covertype_200k | 5,294 | 2,559 | 2,714 | 2.07× | 1.95× | 2,711 | 85.23 / 85.23 |
+| covertype (581k) | 19,825 | 7,339 | 7,509 | 2.70× | 2.64× | 7,939 | 90.82 / 90.81 |
+
+CUDA context creation costs ~150–190 ms per run. GPU `--exact` is 3–8% slower than fast
+mode. Fast-mode test accuracies differ from the CPU's only on chess and connect4 (fast
+mode is not bit-exact).
+
+**ms per epoch on covertype_200k, CPU / GPU (GPU speedup), 1 hidden layer:**
+
+| hidden | batch 8 | batch 32 | batch 128 | batch 512 | batch 2048 |
+|---|---|---|---|---|---|
+| 16 | 22 / 1648 (0.01×) | 20 / 441 (0.04×) | 19 / 125 (0.15×) | 18 / 60 (0.31×) | 19 / 45 (0.41×) |
+| 64 | 69 / 1739 (0.04×) | 58 / 455 (0.13×) | 56 / 132 (0.43×) | 59 / 62 (0.96×) | 59 / 46 (1.30×) |
+| 256 | 260 / 1832 (0.14×) | 226 / 483 (0.47×) | 229 / 156 (1.47×) | 232 / 67 (3.48×) | 267 / 50 (5.31×) |
+| 1024 | 1149 / 3058 (0.38×) | 939 / 800 (1.17×) | 991 / 248 (4.00×) | 1069 / 95 (11.21×) | 1571 / 64 (24.63×) |
+
+At batch 8, GPU time per epoch is ~1.6–1.8 s whatever the width: it is the cost of
+~17,500 steps × ~20 kernel launches, not of arithmetic. See GPU_DESIGN.md.
+
 ## Experiments
 
 ```sh

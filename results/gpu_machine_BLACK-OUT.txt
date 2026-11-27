@@ -1,0 +1,9 @@
+host: BLACK-OUT
+date: 2026-11-26 19:27:38 -0500
+platform: Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43
+cpu: Intel(R) Core(TM) i7-14700K (28 logical CPUs)
+memory: MemTotal:       16373828 kB
+gpu: GPU device=0 name="NVIDIA GeForce RTX 4070" cc=8.9 sms=46 clock_mhz=2610 peak_gflops=30735 mem_mb=12282 integrated=0
+nvcc --version: Cuda compilation tools, release 12.4, V12.4.131 | Build cuda_12.4.r12.4/compiler.34097967_0
+nvidia-smi --query-gpu=name,driver_version,clocks.max.sm,power.limit --format=csv,noheader: NVIDIA GeForce RTX 4070, 610.88, 3150 MHz, 215.00 W
+g++ --version: g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0

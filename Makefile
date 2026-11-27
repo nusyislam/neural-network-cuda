@@ -10,7 +10,7 @@ FLAGS_fnn_f64   := -O3 -march=native -DFNN_DOUBLE
 FLAGS_fnn_debug := -g -O1 -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=undefined
 
 .PHONY: all clean test data examples venv verify-data verify-baseline sweeps bench compare plots \
-        cuda test-cuda bench-gpu bench-gpu-quick lab-bundle
+        cuda test-cuda bench-gpu bench-gpu-quick
 
 all: fnn fnn_debug fnn_f64
 
@@ -40,8 +40,19 @@ HOST_SRCS := src/network.cpp src/data.cpp src/gradcheck.cpp src/main.cpp
 
 cuda: fnn_cuda
 
+# Reference micro-benchmark only: the tiled GEMM vs cuBLAS (cuBLAS is not used by fnn_cuda).
+bench/gemm_bench: bench/gemm_bench.cu src/gemm_kernel.cuh
+	$(NVCC) $(NVCCFLAGS) -ccbin $(NVCC_HOST) bench/gemm_bench.cu -o $@ -lcublas
+
 tests/test_fmath_cuda: tests/test_fmath_cuda.cu src/fmath.h
 	$(NVCC) $(NVCCFLAGS) -ccbin $(NVCC_HOST) -Xcompiler -march=native,-pthread tests/test_fmath_cuda.cu -o $@
+
+# GPU benchmarks (Python standard library only): results/gpu_*_<hostname>.csv
+bench-gpu: fnn fnn_cuda bench/gemm_bench
+	python3 scripts/run_gpu_bench.py
+
+bench-gpu-quick: fnn fnn_cuda bench/gemm_bench
+	python3 scripts/run_gpu_bench.py --quick
 
 # GPU tests: Python standard library only (no venv needed on the lab machines).
 test-cuda:

@@ -1,0 +1,119 @@
+run,host,device,kind,impl,op,calls,ms,gflop,gflops,pct_peak,peak_gflops,note
+full,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,activation_bwd,3282,3.83,0.1075,28.07,,,wall time per op
+full,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,activation_fwd,3282,116.099,0.0538,0.46,,,wall time per op
+full,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,bias_add,4376,2.705,0.0547,20.24,,,wall time per op
+full,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,column_sum,4376,2.837,0.0547,19.29,,,wall time per op
+full,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,gather,2188,4.568,0.0000,0.0,,,wall time per op
+full,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,matmul,4376,118.765,11.3613,95.66,,,wall time per op
+full,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,matmul_a_bt,3282,336.945,9.4259,27.97,,,wall time per op
+full,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,matmul_at_b,4376,128.069,11.3613,88.71,,,wall time per op
+full,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,output_error,1094,0.124,0.0020,15.84,,,wall time per op
+full,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,sgd_update,8752,5.822,0.1345,23.09,,,wall time per op
+full,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,softmax,1094,2.078,0.0029,1.41,,,wall time per op
+full,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,targets,1094,0.155,0.0000,0.0,,,wall time per op
+full,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,TOTAL_untimed_epoch,,723.622,,,,,train_ms of the same epoch without per-op timing; sum of op times = 722.0 ms
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,activation_bwd,3282,10.213,0.1075,10.53,0.03,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,activation_fwd,3282,10.424,0.0538,5.16,0.02,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,bias_add,4376,14.389,0.0547,3.8,0.01,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,column_sum,4376,28.713,0.0547,1.91,0.01,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,gather,2188,8.131,0.0000,0.0,0.0,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,matmul,4376,65.615,11.3613,173.15,0.56,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,matmul_a_bt,3282,43.204,9.4259,218.17,0.71,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,matmul_at_b,4376,77.781,11.3613,146.07,0.48,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,output_error,1094,3.538,0.0020,0.55,0.0,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,sgd_update,8752,29.118,0.1345,4.62,0.02,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,softmax,1094,4.589,0.0029,0.64,0.0,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,targets,1094,3.607,0.0000,0.0,0.0,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,TOTAL_untimed_epoch,,288.599,,,,,train_ms of the same epoch without per-op timing; sum of op times = 299.3 ms
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,activation_bwd,3282,11.016,0.1075,9.76,0.03,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,activation_fwd,3282,19.233,0.0538,2.8,0.01,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,bias_add,4376,15.427,0.0547,3.55,0.01,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,column_sum,4376,28.726,0.0547,1.91,0.01,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,gather,2188,8.428,0.0000,0.0,0.0,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,matmul,4376,65.81,11.3613,172.64,0.56,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,matmul_a_bt,3282,35.816,9.4259,263.18,0.86,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,matmul_at_b,4376,77.818,11.3613,146.0,0.48,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,output_error,1094,3.448,0.0020,0.57,0.0,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,sgd_update,8752,29.94,0.1345,4.49,0.01,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,softmax,1094,6.373,0.0029,0.46,0.0,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,targets,1094,3.56,0.0000,0.0,0.0,30735.0,cudaEvents around each op (GPU execution time)
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,TOTAL_untimed_epoch,,296.197,,,,,train_ms of the same epoch without per-op timing; sum of op times = 305.6 ms
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,fnn_tiled,fwd_in_54x128_b128,1,0.00944,,187.5,0.6,30735.0,max |fnn - cublas| = 8.34e-07
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,cublas,fwd_in_54x128_b128,1,0.01101,,160.7,0.5,30735.0,max |fnn - cublas| = 8.34e-07
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,fnn_tiled,fwd_hid_128x128_b128,1,0.01593,,263.2,0.9,30735.0,max |fnn - cublas| = 1.91e-06
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,cublas,fwd_hid_128x128_b128,1,0.00696,,602.9,2.0,30735.0,max |fnn - cublas| = 1.91e-06
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,fnn_tiled,fwd_out_128x7_b128,1,0.01586,,14.5,0.0,30735.0,max |fnn - cublas| = 1.13e-06
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,cublas,fwd_out_128x7_b128,1,0.01093,,21.0,0.1,30735.0,max |fnn - cublas| = 1.13e-06
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,fnn_tiled,grad_54x128_b128,1,0.01560,,113.4,0.4,30735.0,max |fnn - cublas| = 1.19e-06
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,cublas,grad_54x128_b128,1,0.01093,,161.9,0.5,30735.0,max |fnn - cublas| = 1.19e-06
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,fnn_tiled,grad_128x128_b128,1,0.01586,,264.5,0.9,30735.0,max |fnn - cublas| = 1.91e-06
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,cublas,grad_128x128_b128,1,0.00627,,669.3,2.2,30735.0,max |fnn - cublas| = 1.91e-06
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,fnn_tiled,backprop_128x128_b128,1,0.01588,,264.2,0.9,30735.0,max |fnn - cublas| = 1.91e-06
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,cublas,backprop_128x128_b128,1,0.00642,,653.2,2.1,30735.0,max |fnn - cublas| = 1.91e-06
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,fnn_tiled,square_512,1,0.07037,,3814.6,12.4,30735.0,max |fnn - cublas| = 8.11e-06
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,cublas,square_512,1,0.02596,,10339.6,33.6,30735.0,max |fnn - cublas| = 8.11e-06
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,fnn_tiled,square_1024,1,0.35009,,6134.1,20.0,30735.0,max |fnn - cublas| = 1.53e-05
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,cublas,square_1024,1,0.13355,,16080.5,52.3,30735.0,max |fnn - cublas| = 1.53e-05
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,fnn_tiled,square_2048,1,2.48054,,6925.8,22.5,30735.0,max |fnn - cublas| = 4.20e-05
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,cublas,square_2048,1,0.87699,,19589.5,63.7,30735.0,max |fnn - cublas| = 4.20e-05
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,fnn_tiled,square_4096,1,19.72967,,6966.1,22.7,30735.0,max |fnn - cublas| = 1.07e-04
+full,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,cublas,square_4096,1,6.02598,,22807.7,74.2,30735.0,max |fnn - cublas| = 1.07e-04
+quick,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,activation_bwd,3282,3.695,0.1075,29.1,,,wall time per op
+quick,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,activation_fwd,3282,116.607,0.0538,0.46,,,wall time per op
+quick,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,bias_add,4376,2.654,0.0547,20.63,,,wall time per op
+quick,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,column_sum,4376,2.951,0.0547,18.55,,,wall time per op
+quick,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,gather,2188,4.479,0.0000,0.0,,,wall time per op
+quick,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,matmul,4376,118.84,11.3613,95.6,,,wall time per op
+quick,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,matmul_a_bt,3282,340.549,9.4259,27.68,,,wall time per op
+quick,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,matmul_at_b,4376,128.558,11.3613,88.37,,,wall time per op
+quick,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,output_error,1094,0.139,0.0020,14.1,,,wall time per op
+quick,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,sgd_update,8752,6.051,0.1345,22.22,,,wall time per op
+quick,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,softmax,1094,2.099,0.0029,1.4,,,wall time per op
+quick,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,targets,1094,0.161,0.0000,0.0,,,wall time per op
+quick,BLACK-OUT,Intel(R) Core(TM) i7-14700K,op,cpu,TOTAL_untimed_epoch,,722.121,,,,,train_ms of the same epoch without per-op timing; sum of op times = 726.8 ms
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,activation_bwd,3282,10.567,0.1075,10.18,0.03,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,activation_fwd,3282,11.008,0.0538,4.88,0.02,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,bias_add,4376,14.507,0.0547,3.77,0.01,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,column_sum,4376,29.499,0.0547,1.86,0.01,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,gather,2188,8.586,0.0000,0.0,0.0,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,matmul,4376,65.458,11.3613,173.57,0.56,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,matmul_a_bt,3282,42.709,9.4259,220.7,0.72,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,matmul_at_b,4376,78.578,11.3613,144.59,0.47,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,output_error,1094,3.58,0.0020,0.55,0.0,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,sgd_update,8752,29.926,0.1345,4.49,0.01,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,softmax,1094,4.468,0.0029,0.66,0.0,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,targets,1094,3.503,0.0000,0.0,0.0,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_fast,TOTAL_untimed_epoch,,293.738,,,,,train_ms of the same epoch without per-op timing; sum of op times = 302.4 ms
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,activation_bwd,3282,10.253,0.1075,10.49,0.03,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,activation_fwd,3282,19.125,0.0538,2.81,0.01,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,bias_add,4376,14.407,0.0547,3.8,0.01,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,column_sum,4376,28.546,0.0547,1.92,0.01,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,gather,2188,8.427,0.0000,0.0,0.0,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,matmul,4376,67.682,11.3613,167.86,0.55,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,matmul_a_bt,3282,36.082,9.4259,261.24,0.85,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,matmul_at_b,4376,78.348,11.3613,145.01,0.47,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,output_error,1094,3.485,0.0020,0.56,0.0,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,sgd_update,8752,30.383,0.1345,4.43,0.01,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,softmax,1094,6.456,0.0029,0.46,0.0,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,targets,1094,3.468,0.0000,0.0,0.0,30735.0,cudaEvents around each op (GPU execution time)
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,op,gpu_exact,TOTAL_untimed_epoch,,295.559,,,,,train_ms of the same epoch without per-op timing; sum of op times = 306.7 ms
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,fnn_tiled,fwd_in_54x128_b128,1,0.01027,,172.3,0.6,30735.0,max |fnn - cublas| = 8.34e-07
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,cublas,fwd_in_54x128_b128,1,0.01072,,165.1,0.5,30735.0,max |fnn - cublas| = 8.34e-07
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,fnn_tiled,fwd_hid_128x128_b128,1,0.01582,,265.2,0.9,30735.0,max |fnn - cublas| = 1.91e-06
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,cublas,fwd_hid_128x128_b128,1,0.00622,,674.0,2.2,30735.0,max |fnn - cublas| = 1.91e-06
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,fnn_tiled,fwd_out_128x7_b128,1,0.01568,,14.6,0.0,30735.0,max |fnn - cublas| = 1.13e-06
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,cublas,fwd_out_128x7_b128,1,0.01059,,21.7,0.1,30735.0,max |fnn - cublas| = 1.13e-06
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,fnn_tiled,grad_54x128_b128,1,0.01583,,111.8,0.4,30735.0,max |fnn - cublas| = 1.19e-06
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,cublas,grad_54x128_b128,1,0.01040,,170.1,0.6,30735.0,max |fnn - cublas| = 1.19e-06
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,fnn_tiled,grad_128x128_b128,1,0.01583,,265.0,0.9,30735.0,max |fnn - cublas| = 1.91e-06
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,cublas,grad_128x128_b128,1,0.00642,,653.6,2.1,30735.0,max |fnn - cublas| = 1.91e-06
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,fnn_tiled,backprop_128x128_b128,1,0.01578,,265.7,0.9,30735.0,max |fnn - cublas| = 1.91e-06
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,cublas,backprop_128x128_b128,1,0.00645,,650.2,2.1,30735.0,max |fnn - cublas| = 1.91e-06
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,fnn_tiled,square_512,1,0.07024,,3821.5,12.4,30735.0,max |fnn - cublas| = 8.11e-06
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,cublas,square_512,1,0.02605,,10304.7,33.5,30735.0,max |fnn - cublas| = 8.11e-06
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,fnn_tiled,square_1024,1,0.34986,,6138.1,20.0,30735.0,max |fnn - cublas| = 1.53e-05
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,cublas,square_1024,1,0.13411,,16013.0,52.1,30735.0,max |fnn - cublas| = 1.53e-05
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,fnn_tiled,square_2048,1,2.48395,,6916.3,22.5,30735.0,max |fnn - cublas| = 4.20e-05
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,cublas,square_2048,1,0.93136,,18446.0,60.0,30735.0,max |fnn - cublas| = 4.20e-05
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,fnn_tiled,square_4096,1,19.73288,,6965.0,22.7,30735.0,max |fnn - cublas| = 1.07e-04
+quick,BLACK-OUT,NVIDIA GeForce RTX 4070,gemm_micro,cublas,square_4096,1,6.22509,,22078.2,71.8,30735.0,max |fnn - cublas| = 1.07e-04
