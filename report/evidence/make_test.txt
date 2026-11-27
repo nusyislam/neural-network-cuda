@@ -1,0 +1,247 @@
+# make test, 2026-11-26T23:08:04-05:00, c053068
+tests/test_fmath
+FMATH expf   inputs=4294967296 differing=0 max_ulp=0  (bit-identical to libm)
+FMATH tanhf  inputs=4294967296 differing=0 max_ulp=0  (bit-identical to libm)
+ASAN_OPTIONS=detect_leaks=1:abort_on_error=0 UBSAN_OPTIONS=print_stacktrace=1 \
+  .venv/bin/python tests/run_tests.py --bins ./fnn ./fnn_debug --f64 ./fnn_f64 --python .venv/bin/python
+
+[b] Gradient check (fnn_f64)
+    max relative error |backprop - FD| / max(|backprop|, |FD|, 1e-7) over all weights and biases;
+    fd4: 4th-order central difference (h=1e-3, pass/fail), fd2: plain central difference (h=1e-5, for reference)
+    shape        hidden   output   l2     params  fd4_rel_err  fd2_rel_err status
+    2-3-2        sigmoid  softmax  0          17    1.143e-10    5.373e-09 ok
+    2-3-2        sigmoid  softmax  0.05       17    1.121e-11    3.963e-10 ok
+    2-3-2        tanh     softmax  0          17    4.602e-10    1.194e-08 ok
+    2-3-2        tanh     softmax  0.05       17    3.536e-12    3.528e-10 ok
+    2-3-2        relu     softmax  0          17    1.924e-11    4.803e-09 ok
+    2-3-2        relu     softmax  0.05       17    1.285e-11    3.091e-10 ok
+    2-3-1        sigmoid  sigmoid  0          13    1.928e-11    1.119e-09 ok
+    2-3-1        sigmoid  sigmoid  0.05       13    7.484e-12    6.903e-10 ok
+    2-3-1        tanh     sigmoid  0          13    4.358e-12    3.300e-10 ok
+    2-3-1        tanh     sigmoid  0.05       13    3.892e-12    2.884e-10 ok
+    2-3-1        relu     sigmoid  0          13    7.770e-10    2.577e-08 ok
+    2-3-1        relu     sigmoid  0.05       13    1.050e-12    7.761e-11 ok
+    4-5-3        sigmoid  softmax  0          43    9.635e-10    2.079e-08 ok
+    4-5-3        sigmoid  softmax  0.05       43    1.759e-11    2.848e-09 ok
+    4-5-3        tanh     softmax  0          43    1.895e-11    1.973e-09 ok
+    4-5-3        tanh     softmax  0.05       43    3.090e-11    3.612e-09 ok
+    4-5-3        relu     softmax  0          43    5.604e-11    3.023e-09 ok
+    4-5-3        relu     softmax  0.05       43    5.306e-11    2.655e-09 ok
+    4-5-3        sigmoid  sigmoid  0          43    1.824e-10    3.048e-08 ok
+    4-5-3        sigmoid  sigmoid  0.05       43    1.274e-10    5.705e-09 ok
+    4-5-3        tanh     sigmoid  0          43    2.893e-11    1.675e-09 ok
+    4-5-3        tanh     sigmoid  0.05       43    1.405e-11    1.904e-09 ok
+    4-5-3        relu     sigmoid  0          43    2.501e-10    3.370e-08 ok
+    4-5-3        relu     sigmoid  0.05       43    6.540e-10    1.347e-08 ok
+    3-6-4-5      sigmoid  softmax  0          77    4.759e-10    1.469e-08 ok
+    3-6-4-5      sigmoid  softmax  0.05       77    3.182e-10    4.539e-08 ok
+    3-6-4-5      tanh     softmax  0          77    2.348e-09    3.854e-08 ok
+    3-6-4-5      tanh     softmax  0.05       77    1.223e-09    9.551e-08 ok
+    3-6-4-5      relu     softmax  0          77    1.749e-10    1.555e-08 ok
+    3-6-4-5      relu     softmax  0.05       77    6.371e-11    2.061e-09 ok
+    3-6-4-5      sigmoid  sigmoid  0          77    3.699e-09    6.521e-07 ok
+    3-6-4-5      sigmoid  sigmoid  0.05       77    1.662e-10    4.207e-08 ok
+    3-6-4-5      tanh     sigmoid  0          77    2.457e-10    5.341e-08 ok
+    3-6-4-5      tanh     sigmoid  0.05       77    1.070e-10    3.793e-09 ok
+    3-6-4-5      relu     sigmoid  0          77    2.352e-10    1.233e-08 ok
+    3-6-4-5      relu     sigmoid  0.05       77    1.823e-10    2.349e-08 ok
+    5-4-3-3-2    sigmoid  softmax  0          59    5.007e-09    1.551e-07 ok
+    5-4-3-3-2    sigmoid  softmax  0.05       59    5.027e-09    3.251e-07 ok
+    5-4-3-3-2    tanh     softmax  0          59    1.703e-10    1.025e-08 ok
+    5-4-3-3-2    tanh     softmax  0.05       59    4.336e-11    3.051e-09 ok
+    5-4-3-3-2    relu     softmax  0          59    2.447e-10    4.935e-08 ok
+    5-4-3-3-2    relu     softmax  0.05       59    1.025e-10    9.965e-09 ok
+    5-4-3-3-1    sigmoid  sigmoid  0          55    1.258e-08    2.109e-06 ok
+    5-4-3-3-1    sigmoid  sigmoid  0.05       55    1.104e-09    6.494e-08 ok
+    5-4-3-3-1    tanh     sigmoid  0          55    8.632e-11    5.435e-09 ok
+    5-4-3-3-1    tanh     sigmoid  0.05       55    1.046e-10    1.339e-08 ok
+    5-4-3-3-1    relu     sigmoid  0          55    1.078e-09    5.042e-08 ok
+    5-4-3-3-1    relu     sigmoid  0.05       55    2.437e-10    6.088e-09 ok
+    6-8-2        sigmoid  softmax  0          74    1.167e-09    3.542e-08 ok
+    6-8-2        sigmoid  softmax  0.05       74    2.468e-10    5.684e-09 ok
+    6-8-2        tanh     softmax  0          74    4.287e-09    2.866e-06 ok
+    6-8-2        tanh     softmax  0.05       74    2.312e-10    4.496e-09 ok
+    6-8-2        relu     softmax  0          74    1.350e-10    2.396e-08 ok
+    6-8-2        relu     softmax  0.05       74    8.983e-10    5.379e-08 ok
+    6-8-1        sigmoid  sigmoid  0          65    8.970e-11    3.422e-09 ok
+    6-8-1        sigmoid  sigmoid  0.05       65    1.476e-10    4.175e-09 ok
+    6-8-1        tanh     sigmoid  0          65    1.809e-10    4.324e-08 ok
+    6-8-1        tanh     sigmoid  0.05       65    3.146e-11    3.311e-09 ok
+    6-8-1        relu     sigmoid  0          65    3.991e-11    4.021e-09 ok
+    6-8-1        relu     sigmoid  0.05       65    7.126e-12    6.977e-10 ok
+    GRADCHECK configs=60 failed=0 params_checked=3138 max_rel_err=1.258e-08 (fd2: 2.866e-06) relu_kink_crossings=0 tol=1e-06 PASS
+
+[a] Textbook Example 9.1 (fnn)
+    value    expected         mine  mine rounded  status
+    O4          0.332    0.3318122         0.332  match
+    O5          0.525    0.5249792         0.525  match
+    O6          0.474    0.4738889         0.474  match
+    Err6       0.1311    0.1311691        0.1312  match within 1 unit of last digit (textbook rounding)
+    Err5      -0.0065   -0.0065421       -0.0065  match
+    Err4      -0.0087   -0.0087246       -0.0087  match
+    w46        -0.261   -0.2608289        -0.261  match
+    w56        -0.138   -0.1380251        -0.138  match
+    w14         0.192    0.1921479         0.192  match
+    w15        -0.306   -0.3058879        -0.306  match
+    w24         0.400    0.4000000         0.400  match
+    w25         0.100    0.1000000         0.100  match
+    w34        -0.508   -0.5078521        -0.508  match
+    w35         0.194    0.1941121         0.194  match
+    theta6      0.218    0.2180522         0.218  match
+    theta5      0.194    0.1941121         0.194  match
+    theta4     -0.408   -0.4078521        -0.408  match
+
+[c] XOR, 20 seeds, sigmoid units, squared error, lr 0.5, case updating, max 5000 epochs (fnn)
+    2-2-1: 17/20 seeds reach 100%  (epochs to first 100%: median 1742, min 1004, max 4012); failed seeds: [5, 13, 14]
+    2-4-1: 20/20 seeds reach 100%  (epochs to first 100%: median 1252, min 396, max 1941)
+
+[d] Small 2-D datasets (fnn)
+    linsep (2 classes)                     test_acc 1.0000  macro_f1 1.0000  epochs 200
+    linsep, sigmoid output                 test_acc 1.0000  macro_f1 1.0000  epochs 300
+    blobs3 (3 classes)                     test_acc 1.0000  macro_f1 1.0000  epochs 100
+    blobs3, relu+momentum+l2+early stop    test_acc 1.0000  macro_f1 1.0000  epochs 41
+
+[e] NumPy reference, weights after each epoch, float32 (fnn)
+    tanh 8,6 softmax, batch 16, momentum 0.9, l2 1e-3
+      epoch  max|numpy-fnn|   max|w|
+          1       1.791e-07    1.054
+          2       1.788e-07    1.401
+          3       1.791e-07    1.588
+          4       1.787e-07    1.661
+          5       1.195e-07    1.697
+      NUMPY_MATCH max_abs_diff=1.791e-07 tol=1e-05 PASS
+    sigmoid 5, sigmoid output, case updating
+      epoch  max|numpy-fnn|   max|w|
+          1       4.796e-07    2.087
+          2       4.810e-07    2.735
+          3       7.197e-07    3.044
+          4       7.157e-07    3.255
+          5       8.345e-07    3.387
+      NUMPY_MATCH max_abs_diff=8.345e-07 tol=1e-05 PASS
+    relu 10, softmax, full batch (epoch updating), l2
+      epoch  max|numpy-fnn|   max|w|
+          1       2.998e-08    0.748
+          2       3.023e-08    0.737
+          3       5.993e-08    0.793
+          4       5.988e-08    0.810
+          5       6.006e-08    0.829
+      NUMPY_MATCH max_abs_diff=6.006e-08 tol=1e-05 PASS
+
+[f] Feature encoding (fnn)
+    stderr: fnn: encoding: input_dim=9 categorical=2 continuous=3 classes=2 (train 4, val 0, test 3 rows)
+    train: header ok, 4 rows, max |mine - expected| = 4.1e-07  ok
+    test: header ok, 3 rows, max |mine - expected| = 1.7e-07  ok
+    without --categorical flag: input_dim=8, 1 categorical, 4 continuous: ok
+    --val-frac 0.3, train rows 105: column means +1.72e-09 +1.33e-09, stds 1.000000 1.000000
+    --val-frac 0.3, val   rows  45: column means +4.06e-04 +2.21e-01, stds 0.851349 1.033541
+
+[g] Folds and CLI errors (fnn)
+    --folds/--fold 2 on linsep: train 120 rows, test 30 rows, rows as expected: True
+    folds file with wrong row count    -> fnn: error: '/home/nusy/fnn/tests/out/bad_folds.csv' has 2 rows but the data file has 150
+    --hidden 0                         -> fnn: error: --hidden sizes must be positive
+    unknown --categorical column       -> fnn: error: --categorical: no attribute column named 'nope'
+    single class without --classes     -> fnn: error: the data contain only one class ('1'); list all classes with --classes, e.g. --classes 0,1
+
+[a] Textbook Example 9.1 (fnn_debug)
+    value    expected         mine  mine rounded  status
+    O4          0.332    0.3318122         0.332  match
+    O5          0.525    0.5249792         0.525  match
+    O6          0.474    0.4738889         0.474  match
+    Err6       0.1311    0.1311691        0.1312  match within 1 unit of last digit (textbook rounding)
+    Err5      -0.0065   -0.0065421       -0.0065  match
+    Err4      -0.0087   -0.0087246       -0.0087  match
+    w46        -0.261   -0.2608289        -0.261  match
+    w56        -0.138   -0.1380251        -0.138  match
+    w14         0.192    0.1921479         0.192  match
+    w15        -0.306   -0.3058879        -0.306  match
+    w24         0.400    0.4000000         0.400  match
+    w25         0.100    0.1000000         0.100  match
+    w34        -0.508   -0.5078521        -0.508  match
+    w35         0.194    0.1941121         0.194  match
+    theta6      0.218    0.2180522         0.218  match
+    theta5      0.194    0.1941121         0.194  match
+    theta4     -0.408   -0.4078521        -0.408  match
+
+[c] XOR, 20 seeds, sigmoid units, squared error, lr 0.5, case updating, max 5000 epochs (fnn_debug)
+    2-2-1: 17/20 seeds reach 100%  (epochs to first 100%: median 1742, min 1004, max 4012); failed seeds: [5, 13, 14]
+    2-4-1: 20/20 seeds reach 100%  (epochs to first 100%: median 1252, min 396, max 1941)
+
+[d] Small 2-D datasets (fnn_debug)
+    linsep (2 classes)                     test_acc 1.0000  macro_f1 1.0000  epochs 200
+    linsep, sigmoid output                 test_acc 1.0000  macro_f1 1.0000  epochs 300
+    blobs3 (3 classes)                     test_acc 1.0000  macro_f1 1.0000  epochs 100
+    blobs3, relu+momentum+l2+early stop    test_acc 1.0000  macro_f1 1.0000  epochs 41
+
+[e] NumPy reference, weights after each epoch, float32 (fnn_debug)
+    tanh 8,6 softmax, batch 16, momentum 0.9, l2 1e-3
+      epoch  max|numpy-fnn|   max|w|
+          1       1.791e-07    1.054
+          2       1.788e-07    1.401
+          3       1.791e-07    1.588
+          4       1.787e-07    1.661
+          5       1.195e-07    1.697
+      NUMPY_MATCH max_abs_diff=1.791e-07 tol=1e-05 PASS
+    sigmoid 5, sigmoid output, case updating
+      epoch  max|numpy-fnn|   max|w|
+          1       4.796e-07    2.087
+          2       4.810e-07    2.735
+          3       7.197e-07    3.044
+          4       7.157e-07    3.255
+          5       8.345e-07    3.387
+      NUMPY_MATCH max_abs_diff=8.345e-07 tol=1e-05 PASS
+    relu 10, softmax, full batch (epoch updating), l2
+      epoch  max|numpy-fnn|   max|w|
+          1       2.998e-08    0.748
+          2       3.023e-08    0.737
+          3       5.993e-08    0.793
+          4       5.988e-08    0.810
+          5       6.006e-08    0.829
+      NUMPY_MATCH max_abs_diff=6.006e-08 tol=1e-05 PASS
+
+[f] Feature encoding (fnn_debug)
+    stderr: fnn: encoding: input_dim=9 categorical=2 continuous=3 classes=2 (train 4, val 0, test 3 rows)
+    train: header ok, 4 rows, max |mine - expected| = 4.1e-07  ok
+    test: header ok, 3 rows, max |mine - expected| = 1.7e-07  ok
+    without --categorical flag: input_dim=8, 1 categorical, 4 continuous: ok
+    --val-frac 0.3, train rows 105: column means +1.72e-09 +1.33e-09, stds 1.000000 1.000000
+    --val-frac 0.3, val   rows  45: column means +4.06e-04 +2.21e-01, stds 0.851349 1.033541
+
+[g] Folds and CLI errors (fnn_debug)
+    --folds/--fold 2 on linsep: train 120 rows, test 30 rows, rows as expected: True
+    folds file with wrong row count    -> fnn: error: '/home/nusy/fnn/tests/out/bad_folds.csv' has 2 rows but the data file has 150
+    --hidden 0                         -> fnn: error: --hidden sizes must be positive
+    unknown --categorical column       -> fnn: error: --categorical: no attribute column named 'nope'
+    single class without --classes     -> fnn: error: the data contain only one class ('1'); list all classes with --classes, e.g. --classes 0,1
+
+================ RESULTS ================
+  PASS  fnn_f64    b gradient check                                     max rel err 1.258e-08
+  PASS  fnn        a textbook example                                   rounding-only differences: Err6
+  PASS  fnn        c XOR 2-2-1 (report only)                            17/20 seeds
+  PASS  fnn        c XOR 2-4-1 (>= 18/20)                               20/20 seeds
+  PASS  fnn        d linsep (2 classes)                                 test acc 1.0000
+  PASS  fnn        d linsep, sigmoid output                             test acc 1.0000
+  PASS  fnn        d blobs3 (3 classes)                                 test acc 1.0000
+  PASS  fnn        d blobs3, relu+momentum+l2+early stop                test acc 1.0000
+  PASS  fnn        e numpy: tanh 8,6 softmax, batch 16, momentum 0.9, l2 1e-3 max |diff| 1.791e-07
+  PASS  fnn        e numpy: sigmoid 5, sigmoid output, case updating    max |diff| 8.345e-07
+  PASS  fnn        e numpy: relu 10, softmax, full batch (epoch updating), l2 max |diff| 6.006e-08
+  PASS  fnn        f encoder: one-hot/z-score/unseen/constant           
+  PASS  fnn        f encoder: fitted on train part, not val rows        
+  PASS  fnn        g folds: train = other folds, test = fold K          
+  PASS  fnn        g CLI error messages                                 
+  PASS  fnn_debug  a textbook example                                   rounding-only differences: Err6
+  PASS  fnn_debug  c XOR 2-2-1 (report only)                            17/20 seeds
+  PASS  fnn_debug  c XOR 2-4-1 (>= 18/20)                               20/20 seeds
+  PASS  fnn_debug  d linsep (2 classes)                                 test acc 1.0000
+  PASS  fnn_debug  d linsep, sigmoid output                             test acc 1.0000
+  PASS  fnn_debug  d blobs3 (3 classes)                                 test acc 1.0000
+  PASS  fnn_debug  d blobs3, relu+momentum+l2+early stop                test acc 1.0000
+  PASS  fnn_debug  e numpy: tanh 8,6 softmax, batch 16, momentum 0.9, l2 1e-3 max |diff| 1.791e-07
+  PASS  fnn_debug  e numpy: sigmoid 5, sigmoid output, case updating    max |diff| 8.345e-07
+  PASS  fnn_debug  e numpy: relu 10, softmax, full batch (epoch updating), l2 max |diff| 6.006e-08
+  PASS  fnn_debug  f encoder: one-hot/z-score/unseen/constant           
+  PASS  fnn_debug  f encoder: fitted on train part, not val rows        
+  PASS  fnn_debug  g folds: train = other folds, test = fold K          
+  PASS  fnn_debug  g CLI error messages                                 
+  sanitizer reports: 0
+  29 checks, 0 failures

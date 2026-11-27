@@ -10,7 +10,7 @@ FLAGS_fnn_f64   := -O3 -march=native -DFNN_DOUBLE
 FLAGS_fnn_debug := -g -O1 -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=undefined
 
 .PHONY: all clean test data examples venv verify-data verify-baseline sweeps bench compare plots \
-        cuda test-cuda test-offline bench-gpu bench-gpu-quick lab-bundle
+        cuda test-cuda test-offline bench-gpu bench-gpu-quick lab-bundle report report-evidence
 
 all: fnn fnn_debug fnn_f64
 
@@ -106,6 +106,14 @@ compare: fnn $(VENV_OK)
 
 plots: $(VENV_OK)
 	$(PYTHON) scripts/plot.py
+
+# Report: report/report.docx from report/report.md (pandoc; see report/build.sh).
+# report-evidence reruns the tests the report quotes into report/evidence/.
+report:
+	bash report/build.sh docx
+
+report-evidence: all $(VENV_OK)
+	bash report/make_evidence.sh
 
 # Small validation datasets in data/examples/ (committed; fixed seeds).
 examples: $(VENV_OK)

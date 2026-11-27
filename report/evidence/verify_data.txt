@@ -1,0 +1,35 @@
+# scripts/verify_data.sh (sha256 of data/processed vs ~/dtree)
+adult.csv                    6f8f2babc5ee744a  MATCH
+adult.folds.csv              44af2030cd68016a  MATCH
+adult.test.csv               f6b1801c5d231515  MATCH
+adult.train.csv              f2c62076f19504d9  MATCH
+chess.csv                    a3e5eee1290e27fe  MATCH
+chess.folds.csv              ea78ef4ef22678fb  MATCH
+chess.test.csv               560a2e4f71526751  MATCH
+chess.train.csv              3a80705d494853ea  MATCH
+connect4.csv                 56a4a9aba8c73e8b  MATCH
+connect4.folds.csv           78e49408fff76d60  MATCH
+connect4.test.csv            695a24906ec64b6b  MATCH
+connect4.train.csv           02e5ae4a93fd142c  MATCH
+covertype.csv                ea35ca6820fcbe0b  MATCH
+covertype.folds.csv          ec36bc6ddfa5ea3e  MATCH
+covertype.test.csv           4e3986983f5d3035  MATCH
+covertype.train.csv          ee13819276173d95  MATCH
+covertype_100k.csv           f32d171d569a92ba  MATCH
+covertype_10k.csv            6a0b07b49f27a7dd  MATCH
+covertype_200k.csv           7c22ebcd17706608  MATCH
+covertype_200k.folds.csv     aad3f31aa443063e  MATCH
+covertype_200k.test.csv      97829bc75b707c20  MATCH
+covertype_200k.train.csv     e155202b42245b39  MATCH
+covertype_25k.csv            02592aa789455bff  MATCH
+covertype_400k.csv           41e71d6a257756d9  MATCH
+covertype_50k.csv            221112ff2ca3d336  MATCH
+covertype_50k.folds.csv      f98334d646b174f5  MATCH
+covertype_50k.test.csv       0741c4a1b0903bb8  MATCH
+covertype_50k.train.csv      c3eb0adb7fb34139  MATCH
+covertype_581k.csv           8c7e129bc989127e  MATCH
+mushroom.csv                 d7daa9cb9a134b0c  MATCH
+mushroom.folds.csv           d5d8f4d73ce97748  MATCH
+mushroom.test.csv            c7e2d59fa498b812  MATCH
+mushroom.train.csv           0df893595d76ea2d  MATCH
+33 files compared: all identical

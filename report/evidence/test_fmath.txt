@@ -1,0 +1,3 @@
+# 2026-11-26T23:08:03-05:00  c053068
+FMATH expf   inputs=4294967296 differing=0 max_ulp=0  (bit-identical to libm)
+FMATH tanhf  inputs=4294967296 differing=0 max_ulp=0  (bit-identical to libm)

@@ -1,0 +1,5 @@
+# scripts/verify_baseline.py --timing ''
+baseline: v0-baseline -> tests/out/baseline/src/fnn;  current: ./fnn
+identity mushroom        weights byte-identical (99943 bytes); SUMMARY identical (test_acc=1.000000 epochs=50)  PASS
+identity adult           weights byte-identical (92458 bytes); SUMMARY identical (test_acc=0.855046 epochs=14)  PASS
+IDENTITY PASS

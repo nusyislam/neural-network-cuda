@@ -1,0 +1,138 @@
+# make test-cuda, 2026-11-26T23:08:20-05:00, c053068
+make[1]: 'fnn' is up to date.
+make[1]: 'fnn_cuda' is up to date.
+make[1]: 'tests/test_fmath_cuda' is up to date.
+host BLACK-OUT: GPU device=0 name="NVIDIA GeForce RTX 4070" cc=8.9 sms=46 clock_mhz=2610 peak_gflops=30735 mem_mb=12282 integrated=0
+
+[1] fmath.h on the device vs the host, all float inputs
+    FMATH_CUDA expf (exact: device fmath vs host fmath)     inputs=4294967296 differing=0 max_ulp=0
+    FMATH_CUDA tanhf (exact: device fmath vs host fmath)    inputs=4294967296 differing=0 max_ulp=0
+    FMATH_CUDA expf (fast: CUDA expf vs host fmath)         inputs=4294967296 differing=159897096 max_ulp=2
+    FMATH_CUDA tanhf (fast: CUDA tanhf vs host fmath)       inputs=4294967296 differing=39501004 max_ulp=2
+
+[a] Textbook Example 9.1 (fnn_cuda --exact)
+    value    expected         mine  mine rounded  status
+    O4          0.332    0.3318122         0.332  match
+    O5          0.525    0.5249792         0.525  match
+    O6          0.474    0.4738889         0.474  match
+    Err6       0.1311    0.1311691        0.1312  match within 1 unit of last digit (textbook rounding)
+    Err5      -0.0065   -0.0065421       -0.0065  match
+    Err4      -0.0087   -0.0087246       -0.0087  match
+    w46        -0.261   -0.2608289        -0.261  match
+    w56        -0.138   -0.1380251        -0.138  match
+    w14         0.192    0.1921479         0.192  match
+    w15        -0.306   -0.3058879        -0.306  match
+    w24         0.400    0.4000000         0.400  match
+    w25         0.100    0.1000000         0.100  match
+    w34        -0.508   -0.5078521        -0.508  match
+    w35         0.194    0.1941121         0.194  match
+    theta6      0.218    0.2180522         0.218  match
+    theta5      0.194    0.1941121         0.194  match
+    theta4     -0.408   -0.4078521        -0.408  match
+
+[a] Textbook Example 9.1 (fnn_cuda)
+    value    expected         mine  mine rounded  status
+    O4          0.332    0.3318122         0.332  match
+    O5          0.525    0.5249792         0.525  match
+    O6          0.474    0.4738889         0.474  match
+    Err6       0.1311    0.1311691        0.1312  match within 1 unit of last digit (textbook rounding)
+    Err5      -0.0065   -0.0065421       -0.0065  match
+    Err4      -0.0087   -0.0087246       -0.0087  match
+    w46        -0.261   -0.2608289        -0.261  match
+    w56        -0.138   -0.1380251        -0.138  match
+    w14         0.192    0.1921479         0.192  match
+    w15        -0.306   -0.3058879        -0.306  match
+    w24         0.400    0.4000000         0.400  match
+    w25         0.100    0.1000000         0.100  match
+    w34        -0.508   -0.5078521        -0.508  match
+    w35         0.194    0.1941121         0.194  match
+    theta6      0.218    0.2180522         0.218  match
+    theta5      0.194    0.1941121         0.194  match
+    theta4     -0.408   -0.4078521        -0.408  match
+
+[e] NumPy reference, weights after each epoch, float32 (fnn_cuda --exact)
+    tanh 8,6 softmax, batch 16, momentum 0.9, l2 1e-3
+      epoch  max|numpy-fnn|   max|w|
+          1       1.791e-07    1.054
+          2       1.788e-07    1.401
+          3       1.791e-07    1.588
+          4       1.787e-07    1.661
+          5       1.195e-07    1.697
+      NUMPY_MATCH max_abs_diff=1.791e-07 tol=1e-05 PASS
+    sigmoid 5, sigmoid output, case updating
+      epoch  max|numpy-fnn|   max|w|
+          1       4.796e-07    2.087
+          2       4.810e-07    2.735
+          3       7.197e-07    3.044
+          4       7.157e-07    3.255
+          5       8.345e-07    3.387
+      NUMPY_MATCH max_abs_diff=8.345e-07 tol=1e-05 PASS
+    relu 10, softmax, full batch (epoch updating), l2
+      epoch  max|numpy-fnn|   max|w|
+          1       2.998e-08    0.748
+          2       3.023e-08    0.737
+          3       5.993e-08    0.793
+          4       5.988e-08    0.810
+          5       6.006e-08    0.829
+      NUMPY_MATCH max_abs_diff=6.006e-08 tol=1e-05 PASS
+
+[e] NumPy reference, weights after each epoch, float32 (fnn_cuda)
+    tanh 8,6 softmax, batch 16, momentum 0.9, l2 1e-3
+      epoch  max|numpy-fnn|   max|w|
+          1       1.791e-07    1.054
+          2       1.788e-07    1.401
+          3       2.433e-07    1.588
+          4       2.413e-07    1.661
+          5       2.340e-07    1.697
+      NUMPY_MATCH max_abs_diff=2.433e-07 tol=1e-05 PASS
+    sigmoid 5, sigmoid output, case updating
+      epoch  max|numpy-fnn|   max|w|
+          1       2.424e-07    2.087
+          2       4.809e-07    2.735
+          3       4.749e-07    3.044
+          4       3.573e-07    3.255
+          5       7.127e-07    3.387
+      NUMPY_MATCH max_abs_diff=7.127e-07 tol=1e-05 PASS
+    relu 10, softmax, full batch (epoch updating), l2
+      epoch  max|numpy-fnn|   max|w|
+          1       2.984e-08    0.748
+          2       3.023e-08    0.737
+          3       3.013e-08    0.793
+          4       5.988e-08    0.810
+          5       6.006e-08    0.829
+      NUMPY_MATCH max_abs_diff=6.006e-08 tol=1e-05 PASS
+
+[4] CPU vs GPU, tuned configs, 5 epochs, no early stopping
+    mushroom       exact PASS  weights and predictions byte-identical
+    mushroom       fast  PASS  max |dw| 1.79e-07, test acc 99.88 vs 99.88 (+0.00)
+    adult          exact PASS  weights and predictions byte-identical
+    adult          fast  PASS  max |dw| 6e-08, test acc 85.55 vs 85.55 (+0.00)
+    connect4       exact PASS  weights and predictions byte-identical
+    connect4       fast  PASS  max |dw| 0.00638, test acc 79.14 vs 79.14 (+0.00)
+    covertype_50k  exact PASS  weights and predictions byte-identical
+    covertype_50k  fast  PASS  max |dw| 1.78e-07, test acc 74.87 vs 74.87 (+0.00)
+    one full-batch step, fast: max |dw| 1.5e-08  PASS
+    -> results/gpu_exactness_BLACK-OUT.csv
+
+[5] compute-sanitizer --tool memcheck
+    memcheck --exact: SKIP, sanitizer cannot attach on this system (WSL2: needs EnableDebuggerInterface.bat run as administrator on Windows)
+    memcheck fast: SKIP, sanitizer cannot attach on this system (WSL2: needs EnableDebuggerInterface.bat run as administrator on Windows)
+
+================ GPU RESULTS ================
+  PASS  fmath device == host (expf, tanhf)               exhaustive
+  PASS  textbook Example 9.1 --exact                     rounding-only differences: Err6
+  PASS  textbook Example 9.1 fast                        rounding-only differences: Err6
+  PASS  NumPy exact-match --exact                        max |diff| 1.791e-07; max |diff| 8.345e-07; max |diff| 6.006e-08
+  PASS  NumPy exact-match fast                           max |diff| 2.433e-07; max |diff| 7.127e-07; max |diff| 6.006e-08
+  PASS  CPU vs GPU mushroom exact                        weights and predictions byte-identical
+  PASS  CPU vs GPU mushroom fast                         max |dw| 1.79e-07, test acc 99.88 vs 99.88 (+0.00)
+  PASS  CPU vs GPU adult exact                           weights and predictions byte-identical
+  PASS  CPU vs GPU adult fast                            max |dw| 6e-08, test acc 85.55 vs 85.55 (+0.00)
+  PASS  CPU vs GPU connect4 exact                        weights and predictions byte-identical
+  PASS  CPU vs GPU connect4 fast                         max |dw| 0.00638, test acc 79.14 vs 79.14 (+0.00)
+  PASS  CPU vs GPU covertype_50k exact                   weights and predictions byte-identical
+  PASS  CPU vs GPU covertype_50k fast                    max |dw| 1.78e-07, test acc 74.87 vs 74.87 (+0.00)
+  PASS  fast mode, one update step: max |dw| <= 1e-6     max |dw| 1.5e-08
+  SKIP  memcheck --exact                                 sanitizer cannot attach on this system (WSL2: needs EnableDebuggerInterface.bat run as administrator on Windows)
+  SKIP  memcheck fast                                    sanitizer cannot attach on this system (WSL2: needs EnableDebuggerInterface.bat run as administrator on Windows)
+  16 checks, 0 failures, 2 skipped
