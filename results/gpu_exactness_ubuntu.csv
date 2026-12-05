@@ -1,0 +1,9 @@
+host,dataset,mode,epochs,byte_identical,preds_identical,max_abs_weight_diff,weights_differing,params,test_acc_cpu,test_acc_gpu,train_ms_cpu,train_ms_gpu
+ubuntu,mushroom,exact,5,1,1,0.000e+00,0,7682,0.998769,0.998769,86.64,118.496
+ubuntu,mushroom,fast,5,0,1,1.790e-07,2466,7682,0.998769,0.998769,87.154,112.307
+ubuntu,adult,exact,5,1,1,0.000e+00,0,28161,0.855537,0.855537,1816.25,336.669
+ubuntu,adult,fast,5,0,1,6.000e-08,4088,28161,0.855537,0.855537,1824.992,312.767
+ubuntu,connect4,exact,5,1,1,0.000e+00,0,164867,0.791395,0.791395,22544.329,1655.871
+ubuntu,connect4,fast,5,0,0,6.382e-03,153002,164867,0.791395,0.791395,21506.021,1347.184
+ubuntu,covertype_50k,exact,5,1,1,0.000e+00,0,40967,0.748733,0.748733,4105.782,806.674
+ubuntu,covertype_50k,fast,5,0,1,1.780e-07,33577,40967,0.748733,0.748733,4104.057,617.305

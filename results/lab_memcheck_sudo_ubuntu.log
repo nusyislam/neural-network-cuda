@@ -1,0 +1,16 @@
+========= COMPUTE-SANITIZER
+fnn: encoding: input_dim=2 categorical=0 continuous=2 classes=3 (train 225, val 0, test 75 rows)
+fnn: 225 train rows, 75 test rows, 2 features, 3 classes, layers 2 8 3, 51 parameters
+epoch     1  loss 1.027484  train_acc 0.3289
+epoch     2  loss 0.960948  train_acc 0.3733
+GPU device=0 name="Orin" cc=8.7 sms=8 clock_mhz=1020 peak_gflops=2089 mem_mb=7607 integrated=1
+SUMMARY train_acc=0.373333 val_acc=NA val_loss=NA test_acc=0.413333 macro_f1=0.270000 epochs=2 diverged=0 params=51 load_ms=0.830 train_ms=86.601 predict_ms=1.121 peak_rss_kb=151136 wall_ms=301.277 device=0 device_name=Orin cc=8.7 exact=0 init_ms=183.976 h2d_ms=0.141 gpu_peak_mb=3.2 integrated=1
+========= ERROR SUMMARY: 0 errors
+========= COMPUTE-SANITIZER
+fnn: encoding: input_dim=2 categorical=0 continuous=2 classes=3 (train 225, val 0, test 75 rows)
+fnn: 225 train rows, 75 test rows, 2 features, 3 classes, layers 2 8 3, 51 parameters
+epoch     1  loss 1.027484  train_acc 0.3289
+epoch     2  loss 0.960948  train_acc 0.3733
+GPU device=0 name="Orin" cc=8.7 sms=8 clock_mhz=1020 peak_gflops=2089 mem_mb=7607 integrated=1
+SUMMARY train_acc=0.373333 val_acc=NA val_loss=NA test_acc=0.413333 macro_f1=0.270000 epochs=2 diverged=0 params=51 load_ms=0.839 train_ms=84.217 predict_ms=1.085 peak_rss_kb=153472 wall_ms=305.263 device=0 device_name=Orin cc=8.7 exact=1 init_ms=184.870 h2d_ms=0.147 gpu_peak_mb=3.2 integrated=1
+========= ERROR SUMMARY: 0 errors

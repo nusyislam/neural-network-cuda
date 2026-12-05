@@ -1,0 +1,101 @@
+python3 scripts/run_gpu_bench.py --quick
+host: ubuntu
+date: 2026-12-03 14:58:00 -0500
+platform: Linux-5.15.185-tegra-aarch64-with-glibc2.35
+cpu: ARMv8 Processor rev 1 (v8l) (6 logical CPUs)
+memory: MemTotal:        7789948 kB
+gpu: GPU device=0 name="Orin" cc=8.7 sms=8 clock_mhz=1020 peak_gflops=2089 mem_mb=7607 integrated=1
+nvcc --version: Cuda compilation tools, release 12.6, V12.6.68 | Build cuda_12.6.r12.6/compiler.34714021_0
+/usr/local/cuda/bin/nvcc --version: Cuda compilation tools, release 12.6, V12.6.68 | Build cuda_12.6.r12.6/compiler.34714021_0
+nvidia-smi --query-gpu=name,driver_version,clocks.max.sm,power.limit --format=csv,noheader: Orin (nvgpu), 540.5.0, [N/A], [N/A]
+nvpmodel -q: NV Power Mode: MAXN_SUPER | 2
+g++ --version: g++ (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+cat /etc/nv_tegra_release: # KERNEL_VARIANT: oot | TARGET_USERSPACE_LIB_DIR=nvidia | TARGET_USERSPACE_LIB_DIR_PATH=usr/lib/aarch64-linux-gnu/nvidia
+
+== end-to-end
+  [0h00m00s] e2e chess           cpu       rep 1 ok train_ms 110.306 test_acc 0.941606
+  [0h00m00s] e2e chess           gpu_fast  rep 1 ok train_ms 173.501 test_acc 0.941606
+  [0h00m00s] e2e chess           gpu_exact rep 1 ok train_ms 177.720 test_acc 0.941606
+  [0h00m02s] e2e adult           cpu       rep 1 ok train_ms 1099.752 test_acc 0.854309
+  [0h00m02s] e2e adult           gpu_fast  rep 1 ok train_ms 186.096 test_acc 0.854309
+  [0h00m03s] e2e adult           gpu_exact rep 1 ok train_ms 202.026 test_acc 0.854309
+  [0h00m06s] e2e covertype_50k   cpu       rep 1 ok train_ms 2447.216 test_acc 0.738800
+  [0h00m07s] e2e covertype_50k   gpu_fast  rep 1 ok train_ms 375.875 test_acc 0.738800
+  [0h00m08s] e2e covertype_50k   gpu_exact rep 1 ok train_ms 486.302 test_acc 0.738800
+
+  End-to-end (quick, 3 epochs, median of 1): times in ms
+  dataset          cpu train  gpu train  gpu +init+h2d  speedup   incl  exact train  acc cpu  acc gpu
+  chess                  110        174            234    0.64x  0.47x          178    94.16    94.16
+  adult                 1100        186            250    5.91x  4.41x          202    85.43    85.43
+  covertype_50k         2447        376            435    6.51x  5.63x          486    73.88    73.88
+
+== batch x width sweep
+  [0h00m01s] sweep hidden   16 batch    8 cpu rep 1 116.817 ms/epoch
+  [0h00m05s] sweep hidden   16 batch    8 gpu rep 1 1755.842 ms/epoch
+  [0h00m06s] sweep hidden   16 batch  128 cpu rep 1 95.784 ms/epoch
+  [0h00m08s] sweep hidden   16 batch  128 gpu rep 1 195.911 ms/epoch
+  [0h00m09s] sweep hidden   16 batch 2048 cpu rep 1 98.947 ms/epoch
+  [0h00m10s] sweep hidden   16 batch 2048 gpu rep 1 95.164 ms/epoch
+  [0h00m15s] sweep hidden  256 batch    8 cpu rep 1 1305.525 ms/epoch
+  [0h00m21s] sweep hidden  256 batch    8 gpu rep 1 2745.985 ms/epoch
+  [0h00m25s] sweep hidden  256 batch  128 cpu rep 1 1098.205 ms/epoch
+  [0h00m27s] sweep hidden  256 batch  128 gpu rep 1 270.529 ms/epoch
+  [0h00m31s] sweep hidden  256 batch 2048 cpu rep 1 1111.887 ms/epoch
+  [0h00m32s] sweep hidden  256 batch 2048 gpu rep 1 209.792 ms/epoch
+  [0h00m46s] sweep hidden 1024 batch    8 cpu rep 1 5086.077 ms/epoch
+  [0h00m59s] sweep hidden 1024 batch    8 gpu rep 1 5753.593 ms/epoch
+  [0h01m12s] sweep hidden 1024 batch  128 cpu rep 1 4404.606 ms/epoch
+  [0h01m14s] sweep hidden 1024 batch  128 gpu rep 1 539.668 ms/epoch
+  [0h01m29s] sweep hidden 1024 batch 2048 cpu rep 1 5484.78 ms/epoch
+  [0h01m31s] sweep hidden 1024 batch 2048 gpu rep 1 331.984 ms/epoch
+
+  covertype_200k ms/epoch (median), CPU / GPU / GPU speedup
+    hidden                 batch 8               batch 128              batch 2048
+        16      117/   1756   0.1x       96/    196   0.5x       99/     95   1.0x
+       256     1306/   2746   0.5x     1098/    271   4.1x     1112/    210   5.3x
+      1024     5086/   5754   0.9x     4405/    540   8.2x     5485/    332  16.5x
+
+== kernel breakdown
+  kernels cpu: epoch 3472 ms, sum of timed ops 3466 ms
+  kernels gpu_fast: epoch 540 ms, sum of timed ops 695 ms
+  kernels gpu_exact: epoch 666 ms, sum of timed ops 821 ms
+
+  Per-operation time, one epoch of the tuned covertype_200k config (ms)
+  op                          cpu   gpu_fast  gpu_exact  gpu GFLOP/s  % peak
+  TOTAL_untimed_epoch      3472.1      540.1      665.8                     
+  activation_bwd             20.2       28.7       28.9         3.74    0.18
+  activation_fwd            432.4       29.4      130.5         1.83    0.09
+  bias_add                   13.8       42.0       41.9          1.3    0.06
+  column_sum                 11.4       61.6       62.2         0.89    0.04
+  gather                     22.3       21.3       21.3          0.0     0.0
+  matmul                   1025.9      144.7      144.9        78.51    3.76
+  matmul_a_bt               928.3       94.7      113.4        99.54    4.76
+  matmul_at_b               976.8      169.3      169.6        67.09    3.21
+  output_error                0.4        8.8        8.9         0.22    0.01
+  sgd_update                 26.6       74.5       73.7         1.81    0.09
+  softmax                     7.9       10.6       16.6         0.28    0.01
+  targets                     0.4        9.1        9.1          0.0     0.0
+
+  GEMM micro-benchmark (GFLOP/s, % of 2089 peak)
+  fwd_in_54x128_b128       fnn_tiled      102.4    4.9%
+  fwd_in_54x128_b128       cublas         174.8    8.4%
+  fwd_hid_128x128_b128     fnn_tiled      126.8    6.1%
+  fwd_hid_128x128_b128     cublas         335.8   16.1%
+  fwd_out_128x7_b128       fnn_tiled        7.0    0.3%
+  fwd_out_128x7_b128       cublas          22.1    1.1%
+  grad_54x128_b128         fnn_tiled       54.2    2.6%
+  grad_54x128_b128         cublas         127.6    6.1%
+  grad_128x128_b128        fnn_tiled      126.9    6.1%
+  grad_128x128_b128        cublas         335.8   16.1%
+  backprop_128x128_b128    fnn_tiled      126.8    6.1%
+  backprop_128x128_b128    cublas         335.6   16.1%
+  square_512               fnn_tiled      598.0   28.6%
+  square_512               cublas        1126.8   53.9%
+  square_1024              fnn_tiled      636.4   30.5%
+  square_1024              cublas        1181.6   56.6%
+  square_2048              fnn_tiled      639.8   30.6%
+  square_2048              cublas        1332.7   63.8%
+  square_4096              fnn_tiled      645.8   30.9%
+  square_4096              cublas        1345.4   64.4%
+
+run_gpu_bench: 0h02m05s -> results/gpu_*_ubuntu.csv

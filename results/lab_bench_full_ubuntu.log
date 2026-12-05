@@ -1,0 +1,262 @@
+python3 scripts/run_gpu_bench.py
+host: ubuntu
+date: 2026-12-03 15:01:56 -0500
+platform: Linux-5.15.185-tegra-aarch64-with-glibc2.35
+cpu: ARMv8 Processor rev 1 (v8l) (6 logical CPUs)
+memory: MemTotal:        7789948 kB
+gpu: GPU device=0 name="Orin" cc=8.7 sms=8 clock_mhz=1020 peak_gflops=2089 mem_mb=7607 integrated=1
+nvcc --version: Cuda compilation tools, release 12.6, V12.6.68 | Build cuda_12.6.r12.6/compiler.34714021_0
+/usr/local/cuda/bin/nvcc --version: Cuda compilation tools, release 12.6, V12.6.68 | Build cuda_12.6.r12.6/compiler.34714021_0
+nvidia-smi --query-gpu=name,driver_version,clocks.max.sm,power.limit --format=csv,noheader: Orin (nvgpu), 540.5.0, [N/A], [N/A]
+nvpmodel -q: NV Power Mode: MAXN_SUPER | 2
+g++ --version: g++ (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+cat /etc/nv_tegra_release: # KERNEL_VARIANT: oot | TARGET_USERSPACE_LIB_DIR=nvidia | TARGET_USERSPACE_LIB_DIR_PATH=usr/lib/aarch64-linux-gnu/nvidia
+
+== end-to-end
+  [0h00m00s] e2e mushroom        cpu       rep 1 ok train_ms 174.853 test_acc 1.000000
+  [0h00m00s] e2e mushroom        gpu_fast  rep 1 ok train_ms 227.669 test_acc 1.000000
+  [0h00m00s] e2e mushroom        gpu_exact rep 1 ok train_ms 234.810 test_acc 1.000000
+  [0h00m01s] e2e chess           cpu       rep 1 ok train_ms 364.424 test_acc 0.979145
+  [0h00m02s] e2e chess           gpu_fast  rep 1 ok train_ms 569.959 test_acc 0.983316
+  [0h00m02s] e2e chess           gpu_exact rep 1 ok train_ms 596.914 test_acc 0.979145
+  [0h00m47s] e2e connect4        cpu       rep 1 ok train_ms 41775.140 test_acc 0.790261
+  [0h00m50s] e2e connect4        gpu_fast  rep 1 ok train_ms 2681.212 test_acc 0.788632
+  [0h00m53s] e2e connect4        gpu_exact rep 1 ok train_ms 3243.780 test_acc 0.790261
+  [0h00m57s] e2e adult           cpu       rep 1 ok train_ms 3706.053 test_acc 0.856888
+  [0h00m58s] e2e adult           gpu_fast  rep 1 ok train_ms 624.368 test_acc 0.856888
+  [0h00m59s] e2e adult           gpu_exact rep 1 ok train_ms 674.196 test_acc 0.856888
+  [0h01m08s] e2e covertype_50k   cpu       rep 1 ok train_ms 8161.214 test_acc 0.771933
+  [0h01m10s] e2e covertype_50k   gpu_fast  rep 1 ok train_ms 1243.772 test_acc 0.771933
+  [0h01m12s] e2e covertype_50k   gpu_exact rep 1 ok train_ms 1614.073 test_acc 0.771933
+  [0h01m48s] e2e covertype_200k  cpu       rep 1 ok train_ms 32845.329 test_acc 0.852333
+  [0h01m54s] e2e covertype_200k  gpu_fast  rep 1 ok train_ms 4965.281 test_acc 0.852317
+  [0h02m02s] e2e covertype_200k  gpu_exact rep 1 ok train_ms 6474.491 test_acc 0.852333
+  [0h03m47s] e2e covertype       cpu       rep 1 ok train_ms 95286.291 test_acc 0.908155
+  [0h04m04s] e2e covertype       gpu_fast  rep 1 ok train_ms 14438.380 test_acc 0.908120
+  [0h04m27s] e2e covertype       gpu_exact rep 1 ok train_ms 18773.996 test_acc 0.908155
+  [0h04m27s] e2e mushroom        cpu       rep 2 ok train_ms 175.792 test_acc 1.000000
+  [0h04m27s] e2e mushroom        gpu_fast  rep 2 ok train_ms 223.595 test_acc 1.000000
+  [0h04m28s] e2e mushroom        gpu_exact rep 2 ok train_ms 239.595 test_acc 1.000000
+  [0h04m28s] e2e chess           cpu       rep 2 ok train_ms 367.262 test_acc 0.979145
+  [0h04m29s] e2e chess           gpu_fast  rep 2 ok train_ms 565.027 test_acc 0.983316
+  [0h04m30s] e2e chess           gpu_exact rep 2 ok train_ms 595.536 test_acc 0.979145
+  [0h05m15s] e2e connect4        cpu       rep 2 ok train_ms 42755.097 test_acc 0.790261
+  [0h05m18s] e2e connect4        gpu_fast  rep 2 ok train_ms 2695.531 test_acc 0.788632
+  [0h05m22s] e2e connect4        gpu_exact rep 2 ok train_ms 3236.755 test_acc 0.790261
+  [0h05m26s] e2e adult           cpu       rep 2 ok train_ms 3643.262 test_acc 0.856888
+  [0h05m27s] e2e adult           gpu_fast  rep 2 ok train_ms 622.896 test_acc 0.856888
+  [0h05m28s] e2e adult           gpu_exact rep 2 ok train_ms 678.591 test_acc 0.856888
+  [0h05m37s] e2e covertype_50k   cpu       rep 2 ok train_ms 8224.463 test_acc 0.771933
+  [0h05m38s] e2e covertype_50k   gpu_fast  rep 2 ok train_ms 1243.700 test_acc 0.771933
+  [0h05m40s] e2e covertype_50k   gpu_exact rep 2 ok train_ms 1624.104 test_acc 0.771933
+  [0h06m16s] e2e covertype_200k  cpu       rep 2 ok train_ms 32859.567 test_acc 0.852333
+  [0h06m23s] e2e covertype_200k  gpu_fast  rep 2 ok train_ms 4955.572 test_acc 0.852317
+  [0h06m30s] e2e covertype_200k  gpu_exact rep 2 ok train_ms 6475.988 test_acc 0.852333
+  [0h08m15s] e2e covertype       cpu       rep 2 ok train_ms 94997.726 test_acc 0.908155
+  [0h08m32s] e2e covertype       gpu_fast  rep 2 ok train_ms 14420.110 test_acc 0.908120
+  [0h08m55s] e2e covertype       gpu_exact rep 2 ok train_ms 18818.227 test_acc 0.908155
+  [0h08m55s] e2e mushroom        cpu       rep 3 ok train_ms 175.887 test_acc 1.000000
+  [0h08m55s] e2e mushroom        gpu_fast  rep 3 ok train_ms 223.642 test_acc 1.000000
+  [0h08m56s] e2e mushroom        gpu_exact rep 3 ok train_ms 239.685 test_acc 1.000000
+  [0h08m56s] e2e chess           cpu       rep 3 ok train_ms 363.952 test_acc 0.979145
+  [0h08m57s] e2e chess           gpu_fast  rep 3 ok train_ms 570.598 test_acc 0.983316
+  [0h08m58s] e2e chess           gpu_exact rep 3 ok train_ms 596.351 test_acc 0.979145
+  [0h09m43s] e2e connect4        cpu       rep 3 ok train_ms 42654.736 test_acc 0.790261
+  [0h09m46s] e2e connect4        gpu_fast  rep 3 ok train_ms 2805.506 test_acc 0.788632
+  [0h09m50s] e2e connect4        gpu_exact rep 3 ok train_ms 3333.425 test_acc 0.790261
+  [0h09m54s] e2e adult           cpu       rep 3 ok train_ms 3628.707 test_acc 0.856888
+  [0h09m55s] e2e adult           gpu_fast  rep 3 ok train_ms 623.309 test_acc 0.856888
+  [0h09m56s] e2e adult           gpu_exact rep 3 ok train_ms 676.032 test_acc 0.856888
+  [0h10m05s] e2e covertype_50k   cpu       rep 3 ok train_ms 8188.760 test_acc 0.771933
+  [0h10m06s] e2e covertype_50k   gpu_fast  rep 3 ok train_ms 1245.381 test_acc 0.771933
+  [0h10m08s] e2e covertype_50k   gpu_exact rep 3 ok train_ms 1619.200 test_acc 0.771933
+  [0h10m44s] e2e covertype_200k  cpu       rep 3 ok train_ms 32780.180 test_acc 0.852333
+  [0h10m51s] e2e covertype_200k  gpu_fast  rep 3 ok train_ms 4967.262 test_acc 0.852317
+  [0h10m58s] e2e covertype_200k  gpu_exact rep 3 ok train_ms 6460.022 test_acc 0.852333
+  [0h12m44s] e2e covertype       cpu       rep 3 ok train_ms 96102.708 test_acc 0.908155
+  [0h13m01s] e2e covertype       gpu_fast  rep 3 ok train_ms 14400.508 test_acc 0.908120
+  [0h13m24s] e2e covertype       gpu_exact rep 3 ok train_ms 18822.496 test_acc 0.908155
+
+  End-to-end (full, 10 epochs, median of 3): times in ms
+  dataset          cpu train  gpu train  gpu +init+h2d  speedup   incl  exact train  acc cpu  acc gpu
+  mushroom               176        224            283    0.79x  0.62x          240   100.00   100.00
+  chess                  364        570            627    0.64x  0.58x          596    97.91    98.33
+  connect4             42655       2696           2764   15.82x 15.43x         3244    79.03    78.86
+  adult                 3643        623            687    5.85x  5.30x          676    85.69    85.69
+  covertype_50k         8189       1244           1307    6.58x  6.26x         1619    77.19    77.19
+  covertype_200k       32845       4965           5035    6.61x  6.52x         6474    85.23    85.23
+  covertype            95286      14420          14507    6.61x  6.57x        18818    90.82    90.81
+
+== batch x width sweep
+  [0h00m01s] sweep hidden   16 batch    8 cpu rep 1 115.991 ms/epoch
+  [0h00m07s] sweep hidden   16 batch    8 gpu rep 1 1771.102 ms/epoch
+  [0h00m09s] sweep hidden   16 batch   32 cpu rep 1 99.734 ms/epoch
+  [0h00m11s] sweep hidden   16 batch   32 gpu rep 1 504.852 ms/epoch
+  [0h00m12s] sweep hidden   16 batch  128 cpu rep 1 95.769 ms/epoch
+  [0h00m14s] sweep hidden   16 batch  128 gpu rep 1 197.056 ms/epoch
+  [0h00m15s] sweep hidden   16 batch  512 cpu rep 1 97.253 ms/epoch
+  [0h00m17s] sweep hidden   16 batch  512 gpu rep 1 115.275 ms/epoch
+  [0h00m18s] sweep hidden   16 batch 2048 cpu rep 1 99.319 ms/epoch
+  [0h00m19s] sweep hidden   16 batch 2048 gpu rep 1 94.587 ms/epoch
+  [0h00m22s] sweep hidden   64 batch    8 cpu rep 1 348.273 ms/epoch
+  [0h00m29s] sweep hidden   64 batch    8 gpu rep 1 1980.301 ms/epoch
+  [0h00m31s] sweep hidden   64 batch   32 cpu rep 1 299.719 ms/epoch
+  [0h00m33s] sweep hidden   64 batch   32 gpu rep 1 556.273 ms/epoch
+  [0h00m35s] sweep hidden   64 batch  128 cpu rep 1 288.832 ms/epoch
+  [0h00m37s] sweep hidden   64 batch  128 gpu rep 1 212.852 ms/epoch
+  [0h00m39s] sweep hidden   64 batch  512 cpu rep 1 303.768 ms/epoch
+  [0h00m40s] sweep hidden   64 batch  512 gpu rep 1 119.251 ms/epoch
+  [0h00m43s] sweep hidden   64 batch 2048 cpu rep 1 307.751 ms/epoch
+  [0h00m44s] sweep hidden   64 batch 2048 gpu rep 1 116.243 ms/epoch
+  [0h00m50s] sweep hidden  256 batch    8 cpu rep 1 1317.901 ms/epoch
+  [0h00m59s] sweep hidden  256 batch    8 gpu rep 1 2743.201 ms/epoch
+  [0h01m04s] sweep hidden  256 batch   32 cpu rep 1 1108.86 ms/epoch
+  [0h01m07s] sweep hidden  256 batch   32 gpu rep 1 759.292 ms/epoch
+  [0h01m12s] sweep hidden  256 batch  128 cpu rep 1 1088.433 ms/epoch
+  [0h01m14s] sweep hidden  256 batch  128 gpu rep 1 271.495 ms/epoch
+  [0h01m19s] sweep hidden  256 batch  512 cpu rep 1 1073.418 ms/epoch
+  [0h01m21s] sweep hidden  256 batch  512 gpu rep 1 147.142 ms/epoch
+  [0h01m26s] sweep hidden  256 batch 2048 cpu rep 1 1116.88 ms/epoch
+  [0h01m27s] sweep hidden  256 batch 2048 gpu rep 1 208.047 ms/epoch
+  [0h01m47s] sweep hidden 1024 batch    8 cpu rep 1 5102.099 ms/epoch
+  [0h02m05s] sweep hidden 1024 batch    8 gpu rep 1 5743.546 ms/epoch
+  [0h02m23s] sweep hidden 1024 batch   32 cpu rep 1 4620.614 ms/epoch
+  [0h02m29s] sweep hidden 1024 batch   32 gpu rep 1 1559.192 ms/epoch
+  [0h02m46s] sweep hidden 1024 batch  128 cpu rep 1 4445.67 ms/epoch
+  [0h02m49s] sweep hidden 1024 batch  128 gpu rep 1 540.691 ms/epoch
+  [0h03m06s] sweep hidden 1024 batch  512 cpu rep 1 4356.276 ms/epoch
+  [0h03m08s] sweep hidden 1024 batch  512 gpu rep 1 396.683 ms/epoch
+  [0h03m29s] sweep hidden 1024 batch 2048 cpu rep 1 5633.781 ms/epoch
+  [0h03m31s] sweep hidden 1024 batch 2048 gpu rep 1 332.615 ms/epoch
+  [0h03m33s] sweep hidden   16 batch    8 cpu rep 2 116.227 ms/epoch
+  [0h03m39s] sweep hidden   16 batch    8 gpu rep 2 1761.047 ms/epoch
+  [0h03m40s] sweep hidden   16 batch   32 cpu rep 2 99.918 ms/epoch
+  [0h03m43s] sweep hidden   16 batch   32 gpu rep 2 509.555 ms/epoch
+  [0h03m44s] sweep hidden   16 batch  128 cpu rep 2 95.745 ms/epoch
+  [0h03m46s] sweep hidden   16 batch  128 gpu rep 2 197.074 ms/epoch
+  [0h03m47s] sweep hidden   16 batch  512 cpu rep 2 96.868 ms/epoch
+  [0h03m49s] sweep hidden   16 batch  512 gpu rep 2 115.071 ms/epoch
+  [0h03m50s] sweep hidden   16 batch 2048 cpu rep 2 99.672 ms/epoch
+  [0h03m51s] sweep hidden   16 batch 2048 gpu rep 2 96.25 ms/epoch
+  [0h03m54s] sweep hidden   64 batch    8 cpu rep 2 346.831 ms/epoch
+  [0h04m01s] sweep hidden   64 batch    8 gpu rep 2 1973.638 ms/epoch
+  [0h04m03s] sweep hidden   64 batch   32 cpu rep 2 297.807 ms/epoch
+  [0h04m05s] sweep hidden   64 batch   32 gpu rep 2 557.389 ms/epoch
+  [0h04m07s] sweep hidden   64 batch  128 cpu rep 2 286.464 ms/epoch
+  [0h04m09s] sweep hidden   64 batch  128 gpu rep 2 212.327 ms/epoch
+  [0h04m11s] sweep hidden   64 batch  512 cpu rep 2 300.829 ms/epoch
+  [0h04m12s] sweep hidden   64 batch  512 gpu rep 2 119.391 ms/epoch
+  [0h04m14s] sweep hidden   64 batch 2048 cpu rep 2 307.729 ms/epoch
+  [0h04m16s] sweep hidden   64 batch 2048 gpu rep 2 112.3 ms/epoch
+  [0h04m21s] sweep hidden  256 batch    8 cpu rep 2 1305.033 ms/epoch
+  [0h04m31s] sweep hidden  256 batch    8 gpu rep 2 2744.956 ms/epoch
+  [0h04m36s] sweep hidden  256 batch   32 cpu rep 2 1109.335 ms/epoch
+  [0h04m39s] sweep hidden  256 batch   32 gpu rep 2 757.215 ms/epoch
+  [0h04m44s] sweep hidden  256 batch  128 cpu rep 2 1092.159 ms/epoch
+  [0h04m46s] sweep hidden  256 batch  128 gpu rep 2 272.017 ms/epoch
+  [0h04m51s] sweep hidden  256 batch  512 cpu rep 2 1073.848 ms/epoch
+  [0h04m52s] sweep hidden  256 batch  512 gpu rep 2 145.844 ms/epoch
+  [0h04m57s] sweep hidden  256 batch 2048 cpu rep 2 1113.662 ms/epoch
+  [0h04m59s] sweep hidden  256 batch 2048 gpu rep 2 210.253 ms/epoch
+  [0h05m19s] sweep hidden 1024 batch    8 cpu rep 2 5145.995 ms/epoch
+  [0h05m37s] sweep hidden 1024 batch    8 gpu rep 2 5756.82 ms/epoch
+  [0h05m55s] sweep hidden 1024 batch   32 cpu rep 2 4627.704 ms/epoch
+  [0h06m01s] sweep hidden 1024 batch   32 gpu rep 2 1558.615 ms/epoch
+  [0h06m18s] sweep hidden 1024 batch  128 cpu rep 2 4428.671 ms/epoch
+  [0h06m21s] sweep hidden 1024 batch  128 gpu rep 2 546.138 ms/epoch
+  [0h06m38s] sweep hidden 1024 batch  512 cpu rep 2 4340.279 ms/epoch
+  [0h06m40s] sweep hidden 1024 batch  512 gpu rep 2 401.33 ms/epoch
+  [0h07m01s] sweep hidden 1024 batch 2048 cpu rep 2 5437.102 ms/epoch
+  [0h07m03s] sweep hidden 1024 batch 2048 gpu rep 2 332.528 ms/epoch
+  [0h07m04s] sweep hidden   16 batch    8 cpu rep 3 116.51 ms/epoch
+  [0h07m10s] sweep hidden   16 batch    8 gpu rep 3 1759.78 ms/epoch
+  [0h07m12s] sweep hidden   16 batch   32 cpu rep 3 99.797 ms/epoch
+  [0h07m14s] sweep hidden   16 batch   32 gpu rep 3 506.589 ms/epoch
+  [0h07m16s] sweep hidden   16 batch  128 cpu rep 3 95.79 ms/epoch
+  [0h07m17s] sweep hidden   16 batch  128 gpu rep 3 197.419 ms/epoch
+  [0h07m19s] sweep hidden   16 batch  512 cpu rep 3 97.488 ms/epoch
+  [0h07m20s] sweep hidden   16 batch  512 gpu rep 3 113.579 ms/epoch
+  [0h07m21s] sweep hidden   16 batch 2048 cpu rep 3 99.059 ms/epoch
+  [0h07m23s] sweep hidden   16 batch 2048 gpu rep 3 96.498 ms/epoch
+  [0h07m25s] sweep hidden   64 batch    8 cpu rep 3 347.385 ms/epoch
+  [0h07m32s] sweep hidden   64 batch    8 gpu rep 3 1985.349 ms/epoch
+  [0h07m34s] sweep hidden   64 batch   32 cpu rep 3 297.415 ms/epoch
+  [0h07m37s] sweep hidden   64 batch   32 gpu rep 3 559.887 ms/epoch
+  [0h07m39s] sweep hidden   64 batch  128 cpu rep 3 285.101 ms/epoch
+  [0h07m40s] sweep hidden   64 batch  128 gpu rep 3 212.091 ms/epoch
+  [0h07m42s] sweep hidden   64 batch  512 cpu rep 3 298.81 ms/epoch
+  [0h07m44s] sweep hidden   64 batch  512 gpu rep 3 119.132 ms/epoch
+  [0h07m46s] sweep hidden   64 batch 2048 cpu rep 3 310.279 ms/epoch
+  [0h07m47s] sweep hidden   64 batch 2048 gpu rep 3 114.055 ms/epoch
+  [0h07m53s] sweep hidden  256 batch    8 cpu rep 3 1305.704 ms/epoch
+  [0h08m02s] sweep hidden  256 batch    8 gpu rep 3 2747.816 ms/epoch
+  [0h08m07s] sweep hidden  256 batch   32 cpu rep 3 1104.962 ms/epoch
+  [0h08m10s] sweep hidden  256 batch   32 gpu rep 3 756.554 ms/epoch
+  [0h08m15s] sweep hidden  256 batch  128 cpu rep 3 1096.044 ms/epoch
+  [0h08m17s] sweep hidden  256 batch  128 gpu rep 3 271.396 ms/epoch
+  [0h08m22s] sweep hidden  256 batch  512 cpu rep 3 1073.01 ms/epoch
+  [0h08m24s] sweep hidden  256 batch  512 gpu rep 3 146.097 ms/epoch
+  [0h08m29s] sweep hidden  256 batch 2048 cpu rep 3 1126.273 ms/epoch
+  [0h08m30s] sweep hidden  256 batch 2048 gpu rep 3 211.587 ms/epoch
+  [0h08m50s] sweep hidden 1024 batch    8 cpu rep 3 5105.244 ms/epoch
+  [0h09m08s] sweep hidden 1024 batch    8 gpu rep 3 5752.155 ms/epoch
+  [0h09m26s] sweep hidden 1024 batch   32 cpu rep 3 4636.863 ms/epoch
+  [0h09m32s] sweep hidden 1024 batch   32 gpu rep 3 1561.132 ms/epoch
+  [0h09m49s] sweep hidden 1024 batch  128 cpu rep 3 4456.973 ms/epoch
+  [0h09m52s] sweep hidden 1024 batch  128 gpu rep 3 539.932 ms/epoch
+  [0h10m09s] sweep hidden 1024 batch  512 cpu rep 3 4350.423 ms/epoch
+  [0h10m12s] sweep hidden 1024 batch  512 gpu rep 3 405.44 ms/epoch
+  [0h10m32s] sweep hidden 1024 batch 2048 cpu rep 3 5517.133 ms/epoch
+  [0h10m34s] sweep hidden 1024 batch 2048 gpu rep 3 333.294 ms/epoch
+
+  covertype_200k ms/epoch (median), CPU / GPU / GPU speedup
+    hidden                 batch 8                batch 32               batch 128               batch 512              batch 2048
+        16      116/   1761   0.1x      100/    507   0.2x       96/    197   0.5x       97/    115   0.8x       99/     96   1.0x
+        64      347/   1980   0.2x      298/    557   0.5x      286/    212   1.3x      301/    119   2.5x      308/    114   2.7x
+       256     1306/   2745   0.5x     1109/    757   1.5x     1092/    271   4.0x     1073/    146   7.3x     1117/    210   5.3x
+      1024     5105/   5752   0.9x     4628/   1559   3.0x     4446/    541   8.2x     4350/    401  10.8x     5517/    333  16.6x
+
+== kernel breakdown
+  kernels cpu: epoch 3476 ms, sum of timed ops 3487 ms
+  kernels gpu_fast: epoch 546 ms, sum of timed ops 696 ms
+  kernels gpu_exact: epoch 671 ms, sum of timed ops 820 ms
+
+  Per-operation time, one epoch of the tuned covertype_200k config (ms)
+  op                          cpu   gpu_fast  gpu_exact  gpu GFLOP/s  % peak
+  TOTAL_untimed_epoch      3476.0      546.4      670.7                     
+  activation_bwd             20.3       28.9       28.7         3.72    0.18
+  activation_fwd            434.8       29.4      130.2         1.83    0.09
+  bias_add                   13.8       42.2       41.5          1.3    0.06
+  column_sum                 11.4       61.9       61.8         0.88    0.04
+  gather                     22.8       21.2       21.5          0.0     0.0
+  matmul                   1032.3      145.2      144.7        78.25    3.75
+  matmul_a_bt               932.9       94.8      113.0        99.44    4.76
+  matmul_at_b               982.8      169.4      169.8        67.07    3.21
+  output_error                0.5        8.9        8.9         0.22    0.01
+  sgd_update                 27.0       74.3       73.8         1.81    0.09
+  softmax                     8.0       10.6       16.6         0.28    0.01
+  targets                     0.4        9.0        9.1          0.0     0.0
+
+  GEMM micro-benchmark (GFLOP/s, % of 2089 peak)
+  fwd_in_54x128_b128       fnn_tiled      101.6    4.9%
+  fwd_in_54x128_b128       cublas         170.5    8.2%
+  fwd_hid_128x128_b128     fnn_tiled      126.5    6.1%
+  fwd_hid_128x128_b128     cublas         334.0   16.0%
+  fwd_out_128x7_b128       fnn_tiled        7.0    0.3%
+  fwd_out_128x7_b128       cublas          21.5    1.0%
+  grad_54x128_b128         fnn_tiled       54.1    2.6%
+  grad_54x128_b128         cublas         127.2    6.1%
+  grad_128x128_b128        fnn_tiled      126.5    6.1%
+  grad_128x128_b128        cublas         311.9   14.9%
+  backprop_128x128_b128    fnn_tiled      126.5    6.1%
+  backprop_128x128_b128    cublas         334.0   16.0%
+  square_512               fnn_tiled      592.3   28.4%
+  square_512               cublas        1134.0   54.3%
+  square_1024              fnn_tiled      623.8   29.9%
+  square_1024              cublas        1304.2   62.4%
+  square_2048              fnn_tiled      615.5   29.5%
+  square_2048              cublas        1334.1   63.9%
+  square_4096              fnn_tiled      645.9   30.9%
+  square_4096              cublas        1293.1   61.9%
+
+run_gpu_bench: 0h24m25s -> results/gpu_*_ubuntu.csv
