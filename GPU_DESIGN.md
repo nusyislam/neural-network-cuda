@@ -127,8 +127,9 @@ match. `src/fmath.h` holds explicit ports of glibc 2.43's `expf` and `tanhf`, as
 
 Both builds use them. `tests/test_fmath` shows they equal the dev machine's libm on all
 2³² inputs, and `tests/test_fmath_cuda` shows the device versions equal the host versions
-on all 2³² inputs. Because `./fnn` no longer calls libm for these, a Jetson with glibc 2.39
-(whose `tanhf` is not correctly rounded) still computes exactly what its GPU computes.
+on all 2³² inputs. Because `./fnn` no longer calls libm for these, the lab Jetson, whose
+glibc 2.35 differs from the ports (`expf` on 2 inputs, `tanhf` on 118,658,824), still
+computes exactly what its GPU computes (`results/gpu_exactness_ubuntu.csv`).
 
 **Result** (`make test-cuda`, `results/gpu_exactness_<host>.csv`): on mushroom, adult,
 connect4 and covertype_50k with their tuned configs (sigmoid output, softmax, ReLU, tanh,
@@ -149,9 +150,11 @@ in principle flip a near-tie; the exactness tests use fixed epochs.
 - **Divergence grows with depth.** Measured max |Δw| after 5 epochs: 1.8e-7 for most
   configs, 6.4e-3 for connect4's 3 × 256 net, where rounding differences compound.
   Test accuracy is unchanged on all four.
-- **Cost of exactness.** Exact mode costs little: the sequential loss sum (one thread
-  over the validation set) and the double-precision exp/tanh ports, which are slow on
-  GeForce cards (FP64 runs at 1/64 rate).
+- **Cost of exactness.** The sequential loss sum (one thread over the validation set) and
+  the double-precision exp/tanh ports, which are slow on GeForce cards (FP64 runs at 1/64
+  rate). End to end, exact mode is 3.8–8.2% slower on the RTX 4070 but 4.6–30.5% slower
+  on the Jetson Orin, where the exact tanh kernel takes 4.4× as long as the fast one
+  (report Section 9.8).
 
 ## Why small batches cannot use the GPU well
 

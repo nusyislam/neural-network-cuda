@@ -250,7 +250,9 @@ standard library; the NumPy check runs only if NumPy is importable.
 5. `compute-sanitizer --tool memcheck` on a small run, both modes. Under WSL2 it cannot
    attach ("Failed to initialize WDDM debugger interface") unless
    `EnableDebuggerInterface.bat` is run as administrator on Windows, so it is reported
-   as SKIP there. Run it on the Jetson.
+   as SKIP there. On the Jetson it needs root: as a normal user it prints "GPU debugging
+   features are disabled", which the test reports as FAIL. Run with sudo (LAB_RUN.md,
+   step 5), it found 0 errors in both modes.
 
 **Building.**
 - **Code split.** Only `src/matrix_cuda.cu` (plus `gemm_kernel.cuh`) goes through nvcc. It
@@ -303,8 +305,9 @@ v0-baseline code. exp and tanh come from `src/fmath.h`: explicit ports of glibc 
   results are therefore unchanged (`make verify-baseline` passes; 48 extra configs
   checked byte for byte).
 - **Machine-independent.** They no longer depend on the host's libm or compiler, so a
-  Jetson computes exactly what `./fnn_cuda --exact` computes. Its own glibc 2.39 `tanhf`
-  differs from 2.43's.
+  Jetson computes exactly what `./fnn_cuda --exact` computes. The lab Jetson's glibc 2.35
+  differs from the ports (`expf` on 2 inputs, `tanhf` on 118,658,824), and its `--exact`
+  runs are still byte-identical to its CPU.
 - **`./fnn_f64`.** It uses the same explicit FMAs and the host libm in double. Its
   gradient-check maximum relative error moved from 1.107e-8 to 1.258e-8, still far below
   1e-6.
@@ -314,8 +317,8 @@ v0-baseline code. exp and tanh come from `src/fmath.h`: explicit ports of glibc 
 **How it runs.**
 - **Requirements.** Python standard library only, so it runs on the lab machines.
   Resumable, with one row per run; every row records the hostname and the device.
-  `--quick` runs a reduced subset (49 s on the 4070; budget ~10 min on a Jetson Orin
-  Nano). The full run took 7 min 35 s on the 4070.
+  `--quick` runs a reduced subset (49 s on the 4070, 2 min 5 s on the Jetson Orin Nano
+  Super). The full run took 7 min 35 s on the 4070 and 24 min 25 s on the Jetson.
 - **End-to-end** (`results/gpu_<host>.csv`): the tuned config of every dataset, 70/30
   split, 10 fixed epochs (`--patience 0`), the same work on both, median of 3.
 - **Sweep** (`results/gpu_sweep_<host>.csv`): covertype_200k, batch × width, 3 epochs.
