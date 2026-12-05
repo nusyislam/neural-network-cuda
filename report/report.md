@@ -1144,7 +1144,11 @@ Running on the Jetson without internet is described step by step in `LAB_RUN.md`
 | `README.md`, `GPU_DESIGN.md`, `LAB_RUN.md` | documentation |
 | `report/` | this report, its build (`build.sh`) and evidence (`evidence/`, `make_evidence.sh`, `derive_numbers.py`) |
 
-## Appendix C. AI usage disclosure
+## Appendix C. AI Usage Disclosure
 
-[TODO: AI disclosure]
+**AI tool use.** I used Anthropic's Claude Code, an AI coding agent, to write the C++, CUDA, and Python code, the test and benchmark scripts, and the figures, and to draft this report from the measured results. I decided what to build, test, and compare, ran and reviewed each stage, and checked the textbook backpropagation example (Example 9.1, Tables 9.1–9.4) against my copy of the book myself. I ran the Jetson Orin Nano tests and benchmarks myself in the department lab.
+
+**Checking.** Every number in the report was checked against the result files in the repository by a separate automated audit pass. The corrections it made are listed in `report/audit_log.md`. The derived numbers (ratios, medians, differences) are recomputed from the result files by `report/derive_numbers.py` into `report/evidence/derived.md`, and each table and numeric claim in `report/report.md` carries a comment naming its source file.
+
+I reviewed this disclosure before submitting.
 
