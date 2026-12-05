@@ -77,7 +77,7 @@ fnn tuned fit time / dtree (best) fit time:
 - covertype_200k: fnn tuned 37,510.0 ms, dtree best 992.5 ms, ratio 37.8
 - covertype: fnn tuned 132,498.9 ms, dtree best 2,147.2 ms, ratio 61.7
 
-## E. GPU end-to-end, BLACK-OUT (gpu_BLACK-OUT.csv; run=full; median of reps)
+## E. GPU end-to-end, BLACK-OUT: RTX 4070 vs i7-14700K, 1 core (gpu_BLACK-OUT.csv; run=full; median of reps)
 
 | dataset | epochs | reps | CPU train ms | GPU train ms | GPU init ms | GPU h2d ms | GPU train+init+h2d ms | speedup train | speedup incl. | GPU exact train ms | exact/fast | test acc CPU % | GPU fast % | GPU exact % | GPU peak MB | CPU peak RSS MB | GPU peak RSS MB |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -91,7 +91,21 @@ fnn tuned fit time / dtree (best) fit time:
 
 GPU init_ms over all 42 GPU runs: min 130.5, median 148.4, max 201.2
 
-## F. Batch x width sweep (gpu_sweep_BLACK-OUT.csv; covertype_200k; run=full; median of reps): CPU ms/epoch / GPU ms/epoch (CPU/GPU)
+## E. GPU end-to-end, ubuntu: Jetson Orin Nano Super vs Jetson ARM CPU, 1 core (gpu_ubuntu.csv; run=full; median of reps)
+
+| dataset | epochs | reps | CPU train ms | GPU train ms | GPU init ms | GPU h2d ms | GPU train+init+h2d ms | speedup train | speedup incl. | GPU exact train ms | exact/fast | test acc CPU % | GPU fast % | GPU exact % | GPU peak MB | CPU peak RSS MB | GPU peak RSS MB |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| mushroom | 10 | 3 | 176 | 224 | 57 | 1.8 | 283 | 0.79 | 0.62 | 240 | 1.071 | 100.00 | 100.00 | 100.00 | 4.9 | 9.4 | 92.4 |
+| chess | 10 | 3 | 364 | 570 | 57 | 0.5 | 627 | 0.64 | 0.58 | 596 | 1.046 | 97.91 | 98.33 | 97.91 | 1.6 | 8.2 | 91.0 |
+| connect4 | 10 | 3 | 42,655 | 2,696 | 60 | 8.7 | 2,764 | 15.82 | 15.43 | 3,244 | 1.203 | 79.03 | 78.86 | 79.03 | 41.1 | 62.6 | 144.7 |
+| adult | 10 | 3 | 3,643 | 623 | 57 | 6.7 | 687 | 5.85 | 5.30 | 676 | 1.085 | 85.69 | 85.69 | 85.69 | 25.5 | 40.1 | 122.6 |
+| covertype_50k | 10 | 3 | 8,189 | 1,244 | 60 | 3.2 | 1,307 | 6.58 | 6.26 | 1,619 | 1.302 | 77.19 | 77.19 | 77.19 | 20.1 | 27.3 | 118.0 |
+| covertype_200k | 10 | 3 | 32,845 | 4,965 | 60 | 9.9 | 5,035 | 6.61 | 6.52 | 6,474 | 1.304 | 85.23 | 85.23 | 85.23 | 68.8 | 96.9 | 179.0 |
+| covertype | 10 | 3 | 95,286 | 14,420 | 59 | 28.3 | 14,507 | 6.61 | 6.57 | 18,818 | 1.305 | 90.82 | 90.81 | 90.82 | 144.6 | 273.8 | 356.2 |
+
+GPU init_ms over all 42 GPU runs: min 55.9, median 59.0, max 61.9
+
+## F. Batch x width sweep, BLACK-OUT: RTX 4070 vs i7-14700K, 1 core (gpu_sweep_BLACK-OUT.csv; covertype_200k; run=full; median of reps): CPU ms/epoch / GPU ms/epoch (CPU/GPU)
 
 | hidden | batch 8 | batch 32 | batch 128 | batch 512 | batch 2048 |
 |---|---|---|---|---|---|
@@ -100,7 +114,16 @@ GPU init_ms over all 42 GPU runs: min 130.5, median 148.4, max 201.2
 | 256 | 260 / 1,832 (0.14×) | 226 / 483 (0.47×) | 229 / 156 (1.47×) | 232 / 67 (3.48×) | 267 / 50 (5.31×) |
 | 1024 | 1,149 / 3,058 (0.38×) | 939 / 800 (1.17×) | 991 / 248 (4.00×) | 1,069 / 95 (11.21×) | 1,571 / 64 (24.63×) |
 
-## G. Kernel breakdown (gpu_kernels_BLACK-OUT.csv; run=full; one epoch of the tuned covertype_200k config)
+## F. Batch x width sweep, ubuntu: Jetson Orin Nano Super vs Jetson ARM CPU, 1 core (gpu_sweep_ubuntu.csv; covertype_200k; run=full; median of reps): CPU ms/epoch / GPU ms/epoch (CPU/GPU)
+
+| hidden | batch 8 | batch 32 | batch 128 | batch 512 | batch 2048 |
+|---|---|---|---|---|---|
+| 16 | 116 / 1,761 (0.07×) | 100 / 507 (0.20×) | 96 / 197 (0.49×) | 97 / 115 (0.85×) | 99 / 96 (1.03×) |
+| 64 | 347 / 1,980 (0.18×) | 298 / 557 (0.53×) | 286 / 212 (1.35×) | 301 / 119 (2.52×) | 308 / 114 (2.70×) |
+| 256 | 1,306 / 2,745 (0.48×) | 1,109 / 757 (1.46×) | 1,092 / 271 (4.02×) | 1,073 / 146 (7.35×) | 1,117 / 210 (5.31×) |
+| 1024 | 5,105 / 5,752 (0.89×) | 4,628 / 1,559 (2.97×) | 4,446 / 541 (8.22×) | 4,350 / 401 (10.84×) | 5,517 / 333 (16.59×) |
+
+## G. Kernel breakdown, BLACK-OUT: RTX 4070 vs i7-14700K, 1 core (gpu_kernels_BLACK-OUT.csv; run=full; one epoch of the tuned covertype_200k config)
 
 | op | CPU ms | GPU fast ms | GPU exact ms | GPU fast GFLOP/s | % of peak |
 |---|---|---|---|---|---|
@@ -151,6 +174,57 @@ GEMM micro-benchmark:
 | square_4096 | fnn_tiled | 19.72967 | 6966.1 | 22.7 | max \|fnn - cublas\| = 1.07e-04 |
 | square_4096 | cublas | 6.02598 | 22807.7 | 74.2 | max \|fnn - cublas\| = 1.07e-04 |
 
+## G. Kernel breakdown, ubuntu: Jetson Orin Nano Super vs Jetson ARM CPU, 1 core (gpu_kernels_ubuntu.csv; run=full; one epoch of the tuned covertype_200k config)
+
+| op | CPU ms | GPU fast ms | GPU exact ms | GPU fast GFLOP/s | % of peak |
+|---|---|---|---|---|---|
+| activation_bwd | 20.3 | 28.9 | 28.7 | 3.72 | 0.18 |
+| activation_fwd | 434.8 | 29.4 | 130.2 | 1.83 | 0.09 |
+| bias_add | 13.8 | 42.2 | 41.5 | 1.3 | 0.06 |
+| column_sum | 11.4 | 61.9 | 61.8 | 0.88 | 0.04 |
+| gather | 22.8 | 21.2 | 21.5 | 0.0 | 0.0 |
+| matmul | 1032.3 | 145.2 | 144.7 | 78.25 | 3.75 |
+| matmul_a_bt | 932.9 | 94.8 | 113.0 | 99.44 | 4.76 |
+| matmul_at_b | 982.8 | 169.4 | 169.8 | 67.07 | 3.21 |
+| output_error | 0.5 | 8.9 | 8.9 | 0.22 | 0.01 |
+| sgd_update | 27.0 | 74.3 | 73.8 | 1.81 | 0.09 |
+| softmax | 8.0 | 10.6 | 16.6 | 0.28 | 0.01 |
+| targets | 0.4 | 9.0 | 9.1 | 0.0 | 0.0 |
+
+TOTAL_untimed_epoch cpu: 3476.0 ms (train_ms of the same epoch without per-op timing; sum of op times = 3487.0 ms)
+
+TOTAL_untimed_epoch gpu_fast: 546.4 ms (train_ms of the same epoch without per-op timing; sum of op times = 695.9 ms)
+
+TOTAL_untimed_epoch gpu_exact: 670.7 ms (train_ms of the same epoch without per-op timing; sum of op times = 819.5 ms)
+
+GPU fast: the three GEMM ops take 409.4 ms of 695.9 ms summed op time (58.8%)
+CPU: matmul_a_bt 932.9 ms of 3487.0 ms summed op time (26.8%)
+
+GEMM micro-benchmark:
+
+| shape | impl | ms | GFLOP/s | % of peak | note |
+|---|---|---|---|---|---|
+| fwd_in_54x128_b128 | fnn_tiled | 0.01741 | 101.6 | 4.9 | max \|fnn - cublas\| = 0.00e+00 |
+| fwd_in_54x128_b128 | cublas | 0.01038 | 170.5 | 8.2 | max \|fnn - cublas\| = 0.00e+00 |
+| fwd_hid_128x128_b128 | fnn_tiled | 0.03315 | 126.5 | 6.1 | max \|fnn - cublas\| = 1.91e-06 |
+| fwd_hid_128x128_b128 | cublas | 0.01256 | 334.0 | 16.0 | max \|fnn - cublas\| = 1.91e-06 |
+| fwd_out_128x7_b128 | fnn_tiled | 0.03276 | 7.0 | 0.3 | max \|fnn - cublas\| = 1.07e-06 |
+| fwd_out_128x7_b128 | cublas | 0.01065 | 21.5 | 1.0 | max \|fnn - cublas\| = 1.07e-06 |
+| grad_54x128_b128 | fnn_tiled | 0.03270 | 54.1 | 2.6 | max \|fnn - cublas\| = 1.01e-06 |
+| grad_54x128_b128 | cublas | 0.01391 | 127.2 | 6.1 | max \|fnn - cublas\| = 1.01e-06 |
+| grad_128x128_b128 | fnn_tiled | 0.03315 | 126.5 | 6.1 | max \|fnn - cublas\| = 1.91e-06 |
+| grad_128x128_b128 | cublas | 0.01345 | 311.9 | 14.9 | max \|fnn - cublas\| = 1.91e-06 |
+| backprop_128x128_b128 | fnn_tiled | 0.03317 | 126.5 | 6.1 | max \|fnn - cublas\| = 1.91e-06 |
+| backprop_128x128_b128 | cublas | 0.01256 | 334.0 | 16.0 | max \|fnn - cublas\| = 1.91e-06 |
+| square_512 | fnn_tiled | 0.45323 | 592.3 | 28.4 | max \|fnn - cublas\| = 8.11e-06 |
+| square_512 | cublas | 0.23671 | 1134.0 | 54.3 | max \|fnn - cublas\| = 8.11e-06 |
+| square_1024 | fnn_tiled | 3.44272 | 623.8 | 29.9 | max \|fnn - cublas\| = 0.00e+00 |
+| square_1024 | cublas | 1.64662 | 1304.2 | 62.4 | max \|fnn - cublas\| = 0.00e+00 |
+| square_2048 | fnn_tiled | 27.91302 | 615.5 | 29.5 | max \|fnn - cublas\| = 3.53e-05 |
+| square_2048 | cublas | 12.87767 | 1334.1 | 63.9 | max \|fnn - cublas\| = 3.53e-05 |
+| square_4096 | fnn_tiled | 212.79271 | 645.9 | 30.9 | max \|fnn - cublas\| = 1.07e-04 |
+| square_4096 | cublas | 106.28589 | 1293.1 | 61.9 | max \|fnn - cublas\| = 1.07e-04 |
+
 ## H. Sanity runs, time per epoch (results/sanity.csv, results/sanity_sklearn.csv)
 
 | dataset | fnn epochs | fnn train ms | fnn ms/epoch | sklearn epochs | sklearn fit ms | sklearn ms/epoch | sklearn/fnn per epoch |
@@ -174,3 +248,94 @@ GEMM micro-benchmark:
 | covertype_50k | 28.1 | 28.1 | 37.8 | 254.9 | 254.7 | 350.3 | 270.4 | 428.8 | 264.0 |
 | covertype_200k | 97.8 | 97.9 | 129.7 | 535.6 | 536.2 | 909.6 | 587.3 | 1,147.2 | 561.7 |
 | covertype | 273.4 | 273.4 | 361.3 | 1,024.3 | 1,018.7 | 2,091.7 | 1,097.9 | 2,286.1 | 1,083.3 |
+
+## J. Both GPU hosts side by side (gpu_BLACK-OUT.csv, gpu_ubuntu.csv; run=full; train ms, median of 3; GPU = fast mode)
+
+BLACK-OUT = RTX 4070 + i7-14700K, 1 core; ubuntu = Jetson Orin Nano Super + Jetson ARM CPU, 1 core. Speedup = CPU / GPU on the same host. 'Jetson/desktop' = Jetson time / desktop time (how much slower the Jetson's part is). Jetson speedup / desktop speedup = (CPU ratio) / (GPU ratio).
+
+| dataset | i7 CPU ms | RTX 4070 ms | speedup | Jetson CPU ms | Orin GPU ms | speedup | CPU Jetson/desktop | GPU Jetson/desktop | Jetson speedup / desktop speedup |
+|---|---|---|---|---|---|---|---|---|---|
+| mushroom | 24 | 163 | 0.15 | 176 | 224 | 0.79 | 7.36 | 1.37 | 5.37 |
+| chess | 163 | 387 | 0.42 | 364 | 570 | 0.64 | 2.23 | 1.47 | 1.51 |
+| connect4 | 5,869 | 1,154 | 5.08 | 42,655 | 2,696 | 15.82 | 7.27 | 2.34 | 3.11 |
+| adult | 525 | 320 | 1.64 | 3,643 | 623 | 5.85 | 6.94 | 1.95 | 3.57 |
+| covertype_50k | 1,704 | 644 | 2.65 | 8,189 | 1,244 | 6.58 | 4.80 | 1.93 | 2.49 |
+| covertype_200k | 5,294 | 2,559 | 2.07 | 32,845 | 4,965 | 6.61 | 6.20 | 1.94 | 3.20 |
+| covertype | 19,825 | 7,339 | 2.70 | 95,286 | 14,420 | 6.61 | 4.81 | 1.96 | 2.45 |
+
+Batch x width (covertype_200k): smallest batch at which the GPU is faster than the same host's CPU (speedup > 1), per width:
+
+| hidden | RTX 4070 | Jetson Orin Nano Super |
+|---|---|---|
+| 16 | never | batch 2048 (1.03×) |
+| 64 | batch 2048 (1.30×) | batch 128 (1.35×) |
+| 256 | batch 128 (1.47×) | batch 32 (1.46×) |
+| 1024 | batch 32 (1.17×) | batch 32 (2.97×) |
+
+Sweep, Jetson/desktop time ratio per cell (CPU ratio ; GPU ratio):
+
+| hidden | batch 8 | batch 32 | batch 128 | batch 512 | batch 2048 |
+|---|---|---|---|---|---|
+| 16 | 5.19 ; 1.07 | 5.08 ; 1.15 | 5.07 ; 1.58 | 5.33 ; 1.93 | 5.36 ; 2.13 |
+| 64 | 5.07 ; 1.14 | 5.13 ; 1.22 | 5.11 ; 1.61 | 5.11 ; 1.94 | 5.21 ; 2.50 |
+| 256 | 5.02 ; 1.50 | 4.91 ; 1.57 | 4.77 ; 1.75 | 4.62 ; 2.19 | 4.18 ; 4.17 |
+| 1024 | 4.44 ; 1.88 | 4.93 ; 1.95 | 4.49 ; 2.18 | 4.07 ; 4.21 | 3.51 ; 5.22 |
+
+GPU ms per training step at batch 8 (ms/epoch / ceil(140,000 / 8) steps; covertype_200k train rows from results/dataset_stats.csv):
+
+- hidden 16: RTX 4070 94.2 µs, Jetson Orin Nano Super 100.6 µs per step (17,500 steps)
+- hidden 64: RTX 4070 99.4 µs, Jetson Orin Nano Super 113.2 µs per step (17,500 steps)
+- hidden 256: RTX 4070 104.7 µs, Jetson Orin Nano Super 156.9 µs per step (17,500 steps)
+- hidden 1024: RTX 4070 174.8 µs, Jetson Orin Nano Super 328.7 µs per step (17,500 steps)
+
+Kernel breakdown, Jetson/desktop time ratios (gpu_kernels_*.csv, run=full):
+
+| op | CPU Jetson/desktop | GPU fast Jetson/desktop | exact - fast ms, desktop | exact - fast ms, Jetson | exact/fast, desktop | exact/fast, Jetson |
+|---|---|---|---|---|---|---|
+| TOTAL_untimed_epoch | 4.80 | 1.89 | +7.6 | +124.3 | 1.03 | 1.23 |
+| activation_bwd | 5.29 | 2.83 | +0.8 | -0.3 | 1.08 | 0.99 |
+| activation_fwd | 3.75 | 2.82 | +8.8 | +100.7 | 1.85 | 4.42 |
+| bias_add | 5.09 | 2.93 | +1.0 | -0.6 | 1.07 | 0.98 |
+| column_sum | 4.04 | 2.16 | +0.0 | -0.1 | 1.00 | 1.00 |
+| gather | 4.99 | 2.61 | +0.3 | +0.3 | 1.04 | 1.01 |
+| matmul | 8.69 | 2.21 | +0.2 | -0.5 | 1.00 | 1.00 |
+| matmul_a_bt | 2.77 | 2.19 | -7.4 | +18.2 | 0.83 | 1.19 |
+| matmul_at_b | 7.67 | 2.18 | +0.0 | +0.4 | 1.00 | 1.00 |
+| output_error | 3.69 | 2.52 | -0.1 | -0.0 | 0.97 | 1.00 |
+| sgd_update | 4.64 | 2.55 | +0.8 | -0.5 | 1.03 | 0.99 |
+| softmax | 3.85 | 2.32 | +1.8 | +6.0 | 1.39 | 1.56 |
+| targets | 2.54 | 2.50 | -0.0 | +0.0 | 0.99 | 1.00 |
+
+FP32 peak (from the GPU line, peak_gflops column): RTX 4070 30,735, Jetson Orin Nano Super 2,089 GFLOP/s; ratio 14.7
+
+GEMM micro-benchmark, both hosts (GFLOP/s and % of own peak; cuBLAS/fnn = cuBLAS GFLOP/s / fnn GFLOP/s):
+
+| shape | RTX 4070 fnn | RTX 4070 cuBLAS | cuBLAS/fnn | Jetson Orin Nano Super fnn | Jetson Orin Nano Super cuBLAS | cuBLAS/fnn |
+|---|---|---|---|---|---|---|
+| fwd_in_54x128_b128 | 187.5 (0.6%) | 160.7 (0.5%) | 0.86 | 101.6 (4.9%) | 170.5 (8.2%) | 1.68 |
+| fwd_hid_128x128_b128 | 263.2 (0.9%) | 602.9 (2.0%) | 2.29 | 126.5 (6.1%) | 334.0 (16.0%) | 2.64 |
+| fwd_out_128x7_b128 | 14.5 (0.0%) | 21.0 (0.1%) | 1.45 | 7.0 (0.3%) | 21.5 (1.0%) | 3.07 |
+| grad_54x128_b128 | 113.4 (0.4%) | 161.9 (0.5%) | 1.43 | 54.1 (2.6%) | 127.2 (6.1%) | 2.35 |
+| grad_128x128_b128 | 264.5 (0.9%) | 669.3 (2.2%) | 2.53 | 126.5 (6.1%) | 311.9 (14.9%) | 2.47 |
+| backprop_128x128_b128 | 264.2 (0.9%) | 653.2 (2.1%) | 2.47 | 126.5 (6.1%) | 334.0 (16.0%) | 2.64 |
+| square_512 | 3,814.6 (12.4%) | 10,339.6 (33.6%) | 2.71 | 592.3 (28.4%) | 1,134.0 (54.3%) | 1.91 |
+| square_1024 | 6,134.1 (20.0%) | 16,080.5 (52.3%) | 2.62 | 623.8 (29.9%) | 1,304.2 (62.4%) | 2.09 |
+| square_2048 | 6,925.8 (22.5%) | 19,589.5 (63.7%) | 2.83 | 615.5 (29.5%) | 1,334.1 (63.9%) | 2.17 |
+| square_4096 | 6,966.1 (22.7%) | 22,807.7 (74.2%) | 3.27 | 645.9 (30.9%) | 1,293.1 (61.9%) | 2.00 |
+
+## K. tegrastats during the Jetson session (results/tegrastats_ubuntu.log, 1 s interval)
+
+Fields used: `RAM used/totalMB` (RAM in use, MB), `SWAP used/totalMB`, `GR3D_FREQ n%` (GPU busy share reported by tegrastats), `VDD_IN cur mW/avg mW` (board input power; the first, instantaneous value), and the `@MHz` of each core in `CPU [...]`.
+
+Log: 2835 samples, 2026-12-03 14:40:05 to 2026-12-03 15:27:34. Full benchmark window: 15:01:56 to 15:26:21 (start from the log's date line, length 0h24m25s from its last line).
+
+- first sample, before any test (1 samples): RAM used min 4,085 / median 4,085 / max 4,085 of 7,607 MB (max at 14:40:05); swap max 2 MB; GR3D_FREQ min 0% / median 0% / max 0%, 0% of samples >= 90%, 100% at 0%; VDD_IN min 7.4 / median 7.4 / max 7.4 W (max at 14:40:05); CPU clocks seen: 1728 MHz
+- whole log (2835 samples): RAM used min 3,918 / median 4,387 / max 4,805 of 7,607 MB (max at 15:26:21); swap max 2 MB; GR3D_FREQ min 0% / median 0% / max 99%, 12% of samples >= 90%, 81% at 0%; VDD_IN min 7.3 / median 8.4 / max 16.1 W (max at 15:26:19); CPU clocks seen: 1728 MHz
+- full benchmark (1458 samples): RAM used min 4,323 / median 4,489 / max 4,805 of 7,607 MB (max at 15:26:21); swap max 2 MB; GR3D_FREQ min 0% / median 0% / max 99%, 21% of samples >= 90%, 74% at 0%; VDD_IN min 8.2 / median 8.4 / max 16.1 W (max at 15:26:19); CPU clocks seen: 1728 MHz
+
+GR3D_FREQ during individual GPU runs of the full benchmark (samples inside the run):
+
+- e2e covertype, gpu_fast and gpu_exact, 3 reps each: 108 samples, GR3D_FREQ min 0% / median 95% / max 98%; VDD_IN median 9.5 W
+- sweep, batch 8, GPU, all widths and reps (launch-bound regime): 97 samples, GR3D_FREQ min 0% / median 93% / max 96%; VDD_IN median 8.7 W
+- sweep, hidden 1024, batch 32, GPU, 3 reps: 12 samples, GR3D_FREQ min 96% / median 96% / max 96%; VDD_IN median 9.6 W
+- e2e covertype, CPU, 3 reps: 309 samples, GR3D_FREQ max 19%; VDD_IN median 8.4 W
