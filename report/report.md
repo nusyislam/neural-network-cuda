@@ -28,7 +28,8 @@ The task is to implement a feedforward neural network (FNN) classifier with at l
 - **GPU (extra credit).** On an RTX 4070, `--exact` mode gives weights and predictions byte-identical to the CPU on four tuned configurations. <!-- src: report/evidence/test_cuda.txt, CPU vs GPU ... exact rows -->
   - **End to end.** The GPU ranges from 0.15× (slower) on mushroom to 5.08× on connect4, and is 2.70× on full covertype. <!-- src: report/evidence/derived.md section E, speedup train column -->
   - **Where it pays off.** It wins only when each mini-batch carries enough work: on covertype_200k it is 0.01× at batch 8 with 16 hidden units and 24.63× at batch 2048 with 1,024. <!-- src: report/evidence/derived.md section F -->
-  - **Jetson.** Results on the Jetson Orin Nano are pending a lab session [TODO: Jetson headline numbers].
+  - **Jetson Orin Nano Super.** `--exact` is byte-identical to the CPU there too, and compute-sanitizer finds no memory errors in the kernels (on a small network). <!-- src: results/gpu_exactness_ubuntu.csv; results/lab_memcheck_sudo_ubuntu.log -->
+  - **A larger GPU speedup on a weaker CPU.** Against its own CPU core, the Jetson's GPU ranges from 0.64× (chess, slower) to 15.82× (connect4), and is 6.61× on full covertype. That is more than on the desktop because its ARM core is 4.81× slower than the i7 on full covertype while its GPU is only 1.96× slower than the RTX 4070. <!-- src: report/evidence/derived.md section J -->
 
 ## 2. Algorithm
 
@@ -825,7 +826,7 @@ These are peak resident memory in MB, averaged over the 5 CV folds.
 
 - **The four exact configurations** cover ReLU, tanh, softmax, sigmoid output, momentum and L2; the textbook and NumPy checks add sigmoid hidden units, case updating and full-batch training. Every operation type of the network was exercised in exact mode at least once, which is strong evidence, but not proof, that it is bit-exact in general.
 - **Fast mode's connect4 drift.** In fast mode, connect4's 3×256 network drifts furthest from the CPU (6.4 × 10⁻³ after 5 epochs), plausibly because small rounding differences compound through three wide layers. Test accuracy is still unchanged.
-- **Memory checking** could not run under WSL2. It is scheduled for the Jetson [TODO: Jetson memcheck result]. <!-- src: report/evidence/test_cuda.txt (connect4 fast max |dw| 0.00638); results/tuned_configs.csv (configs) -->
+- **Memory checking** could not run under WSL2. It ran on the Jetson under `sudo` and found 0 errors in both modes on a small network (Section 9.8). <!-- src: report/evidence/test_cuda.txt (connect4 fast max |dw| 0.00638); results/tuned_configs.csv (configs); results/lab_memcheck_sudo_ubuntu.log -->
 
 ### 9.5 End-to-end results on the RTX 4070
 
@@ -875,11 +876,11 @@ The sweep below measures milliseconds per epoch on covertype_200k with one hidde
 
 <!-- src: report/evidence/derived.md section F (from results/gpu_sweep_BLACK-OUT.csv) -->
 
-![](results/figures/gpu_sweep_batch.png){width=88%}
+![](results/figures/gpu_sweep_batch.png){width=100%}
 
-*Figure 13. Milliseconds per epoch vs batch size, CPU (dashed) and GPU (solid), one panel per hidden width. Look where the lines cross: the crossover moves to smaller batches as the layer gets wider.*
+*Figure 13. Milliseconds per epoch vs batch size, CPU (dashed) and GPU (solid), one panel per hidden width, for the RTX 4070 and i7-14700K (blue) and the Jetson (orange, Section 9.8). Look where the two lines of one color cross: the crossover moves to smaller batches as the layer gets wider, and it lies at smaller batches on the Jetson.*
 
-**At batch 8, the GPU's time hardly depends on the width** (1,648–1,832 ms per epoch for 16–256 units). This is consistent with the time being dominated by about 17,500 steps per epoch (140,000 rows / 8) times about 20 kernel launches per step, not by arithmetic. <!-- src: GPU_DESIGN.md, "Why small batches cannot use the GPU well"; results/dataset_stats.csv covertype_200k train_rows 140000 -->
+**On the RTX 4070 at batch 8, the GPU's time hardly depends on the width** (1,648–1,832 ms per epoch for 16–256 units). This is consistent with the time being dominated by about 17,500 steps per epoch (140,000 rows / 8) times about 20 kernel launches per step, not by arithmetic. <!-- src: GPU_DESIGN.md, "Why small batches cannot use the GPU well"; results/dataset_stats.csv covertype_200k train_rows 140000 -->
 - **Likely reason.** At batch 8 each kernel has only a few hundred to a few thousand numbers to process, too few to occupy the 46 multiprocessors, while the CPU runs the same small loops with no launch cost.
 - **Batch and width both multiply the work per kernel.** The GPU wins once their product is large enough: at batch 2048 with 64 units (batch 512 is break-even, 0.96×), from batch 128 with 256 units, and from batch 32 with 1,024 units. With batch 2048 and 1,024 units it is 24.63× faster.
 - **The CPU is nearly flat in batch size up to 512.** Its time per epoch then depends mostly on the width; at 1,024 units and batch 2048 it rises (939 ms at batch 32 to 1,571 ms at 2048).
@@ -903,9 +904,9 @@ One epoch of the tuned covertype configuration (3×128 tanh, batch 128) was time
 
 <!-- src: report/evidence/derived.md section G (from results/gpu_kernels_BLACK-OUT.csv); the "gather, targets, softmax, output error" row sums those four rows (CPU 4.6+0.2+2.1+0.1, GPU 8.1+3.6+4.6+3.5) -->
 
-![](results/figures/gpu_kernels.png){width=88%}
+![](results/figures/gpu_kernels.png){width=100%}
 
-*Figure 14. Left: time per operation in one epoch, CPU vs GPU (log scale). Right: GFLOP/s of fnn's tiled GEMM vs cuBLAS SGEMM, at the network's shapes and on large square matrices, with the FP32 peak as a dotted line.*
+*Figure 14. Left: time per operation in one epoch, CPU vs GPU, on both machines (log scale; blue: desktop, orange: Jetson, Section 9.8). Right: GFLOP/s of fnn's tiled GEMM vs cuBLAS SGEMM on both GPUs, at the network's shapes and on large square matrices, with each GPU's FP32 peak as a dotted line.*
 
 - **The three GEMMs** take 62.3% of the GPU's operation time and run at 146–218 GFLOP/s, under 1% of the 30.7 TFLOP/s peak. At these shapes each call lasts about 9–16 µs, consistent with being limited by latency rather than arithmetic. <!-- src: report/evidence/derived.md section G (GEMM micro-benchmark, fnn_tiled at the network shapes: 0.00944–0.01593 ms) -->
 - **Small element-wise kernels cost as much as a GEMM.** The bias gradient (one thread per column) and the SGD update (8 launches per step: weights and biases of 4 layers) take 28.7 and 29.1 ms, comparable to the backprop matrix product (43.2 ms). These would be the first targets for kernel fusion or CUDA graphs.
@@ -926,36 +927,164 @@ One epoch of the tuned covertype configuration (3×128 tanh, batch 128) was time
 - **At the network's own shapes, both are latency-bound.** cuBLAS is at most 2.5× faster (2.53× on the 128×128 gradient shape in the CSV), and on the first layer it is slower.
 - **On large matrices,** cuBLAS reaches 74.2% of peak against 22.7% for the simple 4×4 register tile. Closing that gap would likely take double-buffered shared memory, vectorized loads, larger register tiles and tensor cores. It would probably change training time little here, because the products are small. <!-- src: report/evidence/derived.md section G, GEMM micro-benchmark -->
 
-### 9.8 Jetson Orin Nano
+### 9.8 Jetson Orin Nano Super
 
-The final GPU runs are made on the department's Jetson Orin Nano boards, following `LAB_RUN.md`. The board has no internet access: the code arrives as a git bundle and the data as a tarball of the processed CSVs. Everything is built on the board, and the tests and benchmarks need only the Python standard library.
+The final GPU runs were made on one of the department's Jetson boards (lab label CAD03) on December 3, 2026, following `LAB_RUN.md`. The board has no internet access: the code arrived as a git bundle and the data as a tarball of the processed CSVs. Everything was built on the board, and the tests and benchmarks need only the Python standard library. The quick benchmark took 2 min 5 s and the full one 24 min 25 s. <!-- src: results/lab_bench_quick_ubuntu.log, results/lab_bench_full_ubuntu.log (last lines); results/lab_machine_ubuntu.txt (date) -->
 
-**Machine.** [TODO: Jetson] hostname, JetPack/L4T release, CUDA version, g++ version, power mode (`nvpmodel -q`), CPU and GPU clocks, and `free -h` before the runs [TODO: Jetson, confirm on the board: CUDA version, power mode]. These come from `results/lab_machine_<host>.txt` and `results/gpu_machine_<host>.txt`.
+**Machine.**
+
+| | |
+|---|---|
+| board | NVIDIA Jetson Orin Nano Engineering Reference Developer Kit Super; hostname `ubuntu` |
+| power mode | MAXN_SUPER (mode 2), left as found |
+| GPU | Orin (integrated), compute capability 8.7, 8 SMs, 1,020 MHz, 7,607 MB shared with the CPU |
+| theoretical FP32 peak | 2,089 GFLOP/s (2 FLOP × 128 cores per SM × 8 SMs × 1,020 MHz), 14.7× below the RTX 4070's |
+| CPU baseline | 6 ARMv8 cores at 1,728 MHz throughout the session, **one thread** used; 7.4 GiB RAM (MemTotal 7,789,948 kB) |
+| software | L4T R36.5, Ubuntu 22.04, kernel 5.15.185-tegra, glibc 2.35, nvcc 12.6 (V12.6.68), driver 540.5.0, g++ 11.4.0, Python 3.10.12 |
+
+<!-- src: results/lab_machine_ubuntu.txt (board model, nv_tegra_release "R36 (release), REVISION: 5.0", nvpmodel "MAXN_SUPER 2", uname, free -h, Python); results/gpu_machine_ubuntu.txt (gpu line, platform "glibc2.35", nvcc, nvidia-smi driver, g++ "11.4.0-1ubuntu1~22.04.3", MemTotal); report/evidence/derived.md section J (peak ratio 14.7) and section K (CPU clocks seen: 1728 MHz) -->
+
+**The board differed from the plan.** `LAB_RUN.md` had been written for Ubuntu 24.04, CUDA 13.2, g++ 13.3, glibc 2.39 and a 25 W power mode. The board ran the older software above in the MAXN_SUPER mode, which was not changed. No source changes were needed: the binaries built on the board pass the tests below.
 
 **What is different about the Jetson.**
-- **Shared memory.** CPU and GPU share the same physical RAM [TODO: Jetson, confirm on the board: amount of RAM, from `free -h`]. "Uploading" the data is a memory-to-memory copy, and host and device memory come out of the same pool (`integrated=1` in the SUMMARY line). <!-- src: GPU_DESIGN.md, "What crosses the bus"; README.md GPU build section ("Jetson") -->
-- **Smaller GPU and CPU.** The GPU (compute capability 8.7) is expected to have fewer multiprocessors and lower clocks than the RTX 4070, and slower CPU cores than the desktop [TODO: Jetson, confirm on the board: SM count, clocks and peak GFLOP/s from the `GPU` line, CPU model].
-- **Libm.** The board's glibc [TODO: Jetson, confirm on the board: glibc version, `ldd --version`] may have a different `tanhf`. Because `fnn` uses its own `fmath.h` on every machine, the exact mode is still expected to match the CPU bit for bit there. `make test-cuda` checks this.
+- **Shared memory.** CPU and GPU use the same physical RAM (`integrated=1`). "Uploading" the data is a memory-to-memory copy, and host and device allocations come out of the same 7,607 MB. <!-- src: results/gpu_machine_ubuntu.txt gpu line (integrated=1, mem_mb=7607); GPU_DESIGN.md, "What crosses the bus" -->
+- **Smaller GPU, slower CPU.** 8 SMs at 1,020 MHz against 46 at 2,610 MHz, and an ARM core at 1,728 MHz against the desktop's i7-14700K.
+- **A different libm.** glibc 2.35's `expf` and `tanhf` are not the functions `fmath.h` ports, so the host-vs-libm check differs (below). `fnn` uses `fmath.h` on every machine, so this changes nothing in the results.
 
-**Correctness on the Jetson.** [TODO: Jetson] results of `make test-offline` and `make test-cuda`:
-- the fmath host-vs-libm difference counts (informational there);
-- device vs host fmath (expected 0);
-- byte-identity of the four exact runs;
-- the compute-sanitizer memcheck result.
+**Correctness.**
 
-These come from `results/lab_test_<host>.log` and `results/lab_test_cuda_<host>.log`.
+| test | result on the Jetson |
+|---|---|
+| `make test-offline` (CPU: `fnn`, `fnn_debug` with ASan/UBSan, `fnn_f64`) | 29 checks, 0 failures, 0 sanitizer reports |
+| fmath `expf` (host) vs glibc 2.35 `expf` | 2 inputs differ (first at 0x1.04845ep+5), max 1 ulp; informational |
+| fmath `tanhf` (host) vs glibc 2.35 `tanhf` | 118,658,824 inputs differ (2.76%), max 2 ulp; informational |
+| `make test-cuda` | 14 of 16 PASS; the 2 FAILs are the memcheck rows (below) |
+| fmath on the device vs host, all 2³² inputs | identical (0 differ) for `expf` and `tanhf` |
+| CPU vs GPU `--exact`, tuned configs, 5 epochs: mushroom, adult, connect4, covertype_50k | weights and predictions **byte-identical** on all four |
+| CPU vs GPU fast, same runs | max \|Δw\| 1.79e-07, 6e-08, 0.00638, 1.78e-07; test accuracy difference +0.00 on all four |
+| compute-sanitizer memcheck under `sudo`, blobs3, fast and `--exact` | ERROR SUMMARY: 0 errors in both |
 
-**End-to-end CPU vs GPU.** [TODO: Jetson] the table of Section 9.5 for the Jetson, from `results/gpu_<host>.csv`, and `results/figures/gpu_speedup.png` (regenerated by `make plots` with both hosts; it can then be added here as a figure).
+<!-- src: results/lab_test_ubuntu.log (FMATH lines, RESULTS block); results/lab_test_cuda_ubuntu.log ([1] FMATH_CUDA lines, GPU RESULTS block); results/gpu_exactness_ubuntu.csv; results/lab_memcheck_sudo_ubuntu.log; 118,658,824 / 4,294,967,296 = 2.76% -->
 
-**Batch × width.** [TODO: Jetson] the Section 9.6 table for the Jetson, from `results/gpu_sweep_<host>.csv`, and Figure 13 regenerated with both hosts. Of interest is where the crossover lies relative to the RTX 4070's: whether the slower CPU moves it to smaller batches and the smaller GPU to larger ones.
+- **Same numbers as on x86.** Every value that `make test` prints on both machines for the textbook example, the 60-network gradient check (maximum relative error 1.258×10⁻⁸), XOR, the small datasets and the encoder is identical. The fast-mode drifts in the table, and the number of weights that differ in each fast run, equal the RTX 4070's exactly. All 21 test accuracies of the end-to-end benchmark (7 datasets × CPU, fast, exact) equal the desktop's to the six digits recorded. <!-- src: results/lab_test_ubuntu.log vs report/evidence/make_test.txt (diff: only the FMATH lines, the python path and the [e] NumPy lines differ); results/gpu_exactness_ubuntu.csv vs results/gpu_exactness_BLACK-OUT.csv (max_abs_weight_diff, weights_differing); results/gpu_ubuntu.csv vs results/gpu_BLACK-OUT.csv (test_acc, run=full) -->
+- **The exception is the NumPy cross-check.** Its maximum differences changed, for example from 8.345×10⁻⁷ to 1.312×10⁻⁶ for the sigmoid network, still far inside the 10⁻⁵ tolerance. The NumPy reference computes its products with `@` through the host's BLAS, and the Jetson ran a different NumPy build (the system Python 3.10), so the change plausibly comes from NumPy's summation order rather than from `fnn`; the two were not separated. On the Jetson, `fnn_cuda --exact` prints the same NumPy differences as the Jetson's CPU. <!-- src: results/lab_test_ubuntu.log and report/evidence/make_test.txt, [e] blocks and RESULTS rows; scripts/reference_numpy.py (@ products); results/lab_test_cuda_ubuntu.log ("NumPy exact-match --exact" row) -->
+- **glibc 2.35's `expf`** differs from the port on 2 inputs, first at 0x1.04845ep+5: the same count and the same first input as the first, unfused port of Section 9.3. This is consistent with this glibc build rounding InvLn2N·x before using it, which was not checked further. Its `tanhf` is not the correctly rounded CORE-MATH version.
+- **Memory checking.** Run as a normal user, compute-sanitizer refused to attach ("Error: GPU debugging features are disabled") and printed one error of its own; `fnn_cuda` itself ran normally and printed its SUMMARY. `tests/test_cuda.py` recognizes only the WSL2 form of this refusal as a SKIP, so it reported these two rows as FAIL. Rerun with `sudo` on blobs3 (one hidden layer of 8 units, batch 16, 2 epochs, fast and `--exact`), memcheck reported 0 errors in both modes. This is the only device memory check of the kernels in this project. It covers one small network without a validation split, not the tuned configurations. <!-- src: results/lab_test_cuda_ubuntu.log [5]; results/lab_memcheck_sudo_ubuntu.log (layers 2 8 3, val 0, 2 epochs; batch 16 inferred by replaying the run's printed losses); tests/test_cuda.py (SKIP patterns) -->
 
-**Kernel breakdown.** [TODO: Jetson] per-operation times and the GEMM vs cuBLAS figures from `results/gpu_kernels_<host>.csv`, as percentages of the Jetson's own FP32 peak.
+**End-to-end CPU vs GPU.** The protocol is that of Section 9.5 (tuned configuration, 10 epochs, no early stopping, median of 3). Both machines side by side, training time only, GPU in fast mode:
 
-**Discussion.** [TODO: Jetson] compare the two GPUs relative to their own CPUs, and discuss memory use under the shared RAM.
+| dataset | i7 CPU ms | RTX 4070 ms | speedup | Jetson CPU ms | Orin GPU ms | speedup | CPU: Jetson / desktop | GPU: Jetson / desktop |
+|---|---|---|---|---|---|---|---|---|
+| mushroom | 24 | 163 | 0.15 | 176 | 224 | 0.79 | 7.36 | 1.37 |
+| chess | 163 | 387 | 0.42 | 364 | 570 | 0.64 | 2.23 | 1.47 |
+| connect4 | 5,869 | 1,154 | 5.08 | 42,655 | 2,696 | **15.82** | 7.27 | 2.34 |
+| adult | 525 | 320 | 1.64 | 3,643 | 623 | 5.85 | 6.94 | 1.95 |
+| covertype_50k | 1,704 | 644 | 2.65 | 8,189 | 1,244 | 6.58 | 4.80 | 1.93 |
+| covertype_200k | 5,294 | 2,559 | 2.07 | 32,845 | 4,965 | 6.61 | 6.20 | 1.94 |
+| covertype | 19,825 | 7,339 | 2.70 | 95,286 | 14,420 | 6.61 | 4.81 | 1.96 |
+
+<!-- src: report/evidence/derived.md section J (from results/gpu_BLACK-OUT.csv and results/gpu_ubuntu.csv, run=full, median of 3) -->
+
+The rest of the Jetson's end-to-end results:
+
+| dataset | GPU + init + upload ms | speedup (incl.) | GPU exact ms | exact / fast |
+|---|---|---|---|---|
+| mushroom | 283 | 0.62 | 240 | 1.071 |
+| chess | 627 | 0.58 | 596 | 1.046 |
+| connect4 | 2,764 | 15.43 | 3,244 | 1.203 |
+| adult | 687 | 5.30 | 676 | 1.085 |
+| covertype_50k | 1,307 | 6.26 | 1,619 | 1.302 |
+| covertype_200k | 5,035 | 6.52 | 6,474 | 1.304 |
+| covertype | 14,507 | 6.57 | 18,818 | 1.305 |
+
+<!-- src: report/evidence/derived.md section E, ubuntu (from results/gpu_ubuntu.csv, run=full, median of 3) -->
+
+![](results/figures/gpu_speedup.png){width=95%}
+
+*Figure 15. GPU speedup over the same machine's single CPU core, per dataset (log scale), for the RTX 4070 (blue) and the Jetson (orange). Left: training time only; right: including CUDA initialization and the data upload. Compare the two bars of each dataset: the Jetson's GPU gains more over its CPU on every dataset.*
+
+- **The GPU wins on the same five datasets as on the desktop,** and by more: 5.85–15.82× instead of 1.64–5.08×. mushroom and chess stay slower on the GPU, but less so (0.79× and 0.64×).
+- **Fixed costs are smaller.** CUDA context creation takes a median 59.0 ms on the Jetson against 148.4 ms on the desktop, so including it costs the Jetson little (6.57× vs 6.61× on full covertype). <!-- src: report/evidence/derived.md section E (GPU init_ms over all 42 GPU runs, both hosts) -->
+- **Test accuracies are identical to the RTX 4070's** in every dataset and mode (Section 9.5).
+- **Exact mode costs more on the Orin:** 1.046–1.305× the fast mode's time, against 1.038–1.082× on the RTX 4070. It is highest on the three covertype runs, whose network uses tanh; the kernel breakdown below explains why.
+
+**Batch × width.** The Section 9.6 sweep on the Jetson (covertype_200k, ms per epoch, CPU / GPU (speedup), median of 3):
+
+| hidden | batch 8 | batch 32 | batch 128 | batch 512 | batch 2048 |
+|---|---|---|---|---|---|
+| 16 | 116 / 1,761 (0.07×) | 100 / 507 (0.20×) | 96 / 197 (0.49×) | 97 / 115 (0.85×) | 99 / 96 (1.03×) |
+| 64 | 347 / 1,980 (0.18×) | 298 / 557 (0.53×) | 286 / 212 (1.35×) | 301 / 119 (2.52×) | 308 / 114 (2.70×) |
+| 256 | 1,306 / 2,745 (0.48×) | 1,109 / 757 (1.46×) | 1,092 / 271 (4.02×) | 1,073 / 146 (7.35×) | 1,117 / 210 (5.31×) |
+| 1024 | 5,105 / 5,752 (0.89×) | 4,628 / 1,559 (2.97×) | 4,446 / 541 (8.22×) | 4,350 / 401 (10.84×) | 5,517 / 333 (16.59×) |
+
+<!-- src: report/evidence/derived.md section F, ubuntu (from results/gpu_sweep_ubuntu.csv) -->
+
+| hidden | smallest batch where the GPU wins: RTX 4070 | Jetson |
+|---|---|---|
+| 16 | never (best 0.41× at 2048) | 2048 (1.03×, break-even) |
+| 64 | 2048 (1.30×) | 128 (1.35×) |
+| 256 | 128 (1.47×) | 32 (1.46×) |
+| 1024 | 32 (1.17×) | 32 (2.97×) |
+
+<!-- src: report/evidence/derived.md section J (smallest batch with speedup > 1) and section F, BLACK-OUT (0.41×) -->
+
+- **The crossover moves to smaller batches on the Jetson,** by a factor of 4 (one column) at 256 units and 16 at 64 units. Of the two effects anticipated before the lab session, the slower CPU dominates the smaller GPU: the Jetson's CPU is 3.51–5.36× slower than the desktop's in every cell of the sweep, while its GPU is only 1.07–2.50× slower in all cells with up to 64 units. <!-- src: report/evidence/derived.md section J (sweep ratio table) -->
+- **At batch 8 both GPUs are about equally slow.** One training step takes 94–105 µs on the RTX 4070 and 101–157 µs on the Orin for 16–256 units. This is consistent with both being launch-bound there, as argued in Section 9.6. In Figure 13 the two GPU lines start almost on top of each other in the 16- and 64-unit panels. <!-- src: report/evidence/derived.md section J (µs per step at batch 8) -->
+- **The 4070 keeps its lead in absolute terms where the work is large.** At 1,024 units and batch 2048 the Orin's GPU is 5.22× slower than the 4070 (333 vs 64 ms per epoch), more than its CPU's 3.51×, so the best speedup in the sweep is lower on the Jetson (16.59× vs 24.63×).
+- **One irregular cell.** At 256 units the Orin's GPU is slower at batch 2048 than at 512 (210 vs 146 ms per epoch) in all three repetitions; the 4070 does not show this. It was not investigated. <!-- src: results/gpu_sweep_ubuntu.csv (hidden 256, batch 512 and 2048, gpu, 3 reps each) -->
+
+**Kernel breakdown.** One epoch of the tuned covertype configuration (3×128 tanh, batch 128), as in Section 9.7:
+
+| operation | CPU ms | GPU fast ms | GPU exact ms | GPU fast GFLOP/s (% of peak) |
+|---|---|---|---|---|
+| forward product (`matmul`) | 1,032.3 | 145.2 | 144.7 | 78.25 (3.75%) |
+| gradient product (`matmul_at_b`) | 982.8 | 169.4 | 169.8 | 67.07 (3.21%) |
+| backprop product (`matmul_a_bt`) | 932.9 | 94.8 | 113.0 | 99.44 (4.76%) |
+| activation forward (tanh) | 434.8 | 29.4 | 130.2 | |
+| activation backward | 20.3 | 28.9 | 28.7 | |
+| bias add | 13.8 | 42.2 | 41.5 | |
+| bias gradient (column sums) | 11.4 | 61.9 | 61.8 | |
+| SGD update | 27.0 | 74.3 | 73.8 | |
+| gather, targets, softmax, output error | 31.7 | 49.7 | 56.1 | |
+| **whole epoch (untimed run)** | **3,476.0** | **546.4** | **670.7** | |
+
+<!-- src: report/evidence/derived.md section G, ubuntu (from results/gpu_kernels_ubuntu.csv); the "gather, targets, softmax, output error" row sums those four rows (CPU 22.8+0.4+8.0+0.5, fast 21.2+9.0+10.6+8.9, exact 21.5+9.1+16.6+8.9) -->
+
+Figure 14 shows these operations next to the RTX 4070's.
+- **The three GEMMs** take 58.8% of the GPU's operation time, as on the desktop (62.3%). They reach 3.2–4.8% of the Orin's peak against 0.48–0.71% of the 4070's: the smaller GPU is easier to keep busy with the same 128-wide layers. <!-- src: report/evidence/derived.md section G, both hosts (GEMM share; % of peak) -->
+- **The per-operation times overstate the GPU epoch.** On the Orin they add up to 695.9 ms against 546.4 ms for the untimed epoch; on the desktop the two agree within 4% (299.3 vs 288.6 ms). The synchronization after each timed operation evidently costs more on the Jetson, so the ratios between operations are more reliable than their absolute times. <!-- src: report/evidence/derived.md section G, both hosts (TOTAL_untimed_epoch notes) -->
+- **Why `--exact` costs more on the Orin.** Exact mode adds 124.3 ms to the Orin's epoch (1.23×) but only 7.6 ms to the desktop's (1.03×). Most of it is the tanh activation: exact minus fast is +100.7 ms on the Orin (4.42× the fast kernel) against +8.8 ms on the 4070 (1.85×). The exact `tanhf` is the CORE-MATH port, a rational function evaluated in double precision, with 14 fused multiply-adds and a division for most inputs (`src/fmath.h`), while fast mode calls CUDA's single-precision `tanhf`. The extra cost grows 11.4× from the 4070 to the Orin, close to the 14.7× ratio of their peaks, while the fast kernel is only 2.82× slower. This is consistent with the exact kernel being limited by arithmetic and the fast one by latency; it was not profiled. Most of the rest is the exact A·Bᵀ, which rounds each product separately (+18.2 ms), and the double-precision `expf` in the softmax (+6.0 ms). <!-- src: report/evidence/derived.md section J (kernel ratio table: TOTAL_untimed_epoch, activation_fwd, matmul_a_bt, softmax; peak ratio 14.7); src/fmath.h (tanhf) -->
+
+**GEMM against cuBLAS on both machines** (`bench/gemm_bench`, GFLOP/s and % of each GPU's own peak):
+
+| shape | RTX 4070: fnn tiled | RTX 4070: cuBLAS | Orin: fnn tiled | Orin: cuBLAS |
+|---|---|---|---|---|
+| 128×54 · 54×128 (first layer, batch 128) | 187.5 (0.6%) | 160.7 (0.5%) | 101.6 (4.9%) | 170.5 (8.2%) |
+| 128×128 · 128×128 (hidden layer, batch 128) | 263.2 (0.9%) | 602.9 (2.0%) | 126.5 (6.1%) | 334.0 (16.0%) |
+| 128×128 · 128×7 (output layer) | 14.5 (0.0%) | 21.0 (0.1%) | 7.0 (0.3%) | 21.5 (1.0%) |
+| 1024³ | 6,134.1 (20.0%) | 16,080.5 (52.3%) | 623.8 (29.9%) | 1,304.2 (62.4%) |
+| 4096³ | 6,966.1 (22.7%) | 22,807.7 (74.2%) | 645.9 (30.9%) | 1,293.1 (61.9%) |
+
+<!-- src: report/evidence/derived.md section J, GEMM micro-benchmark, both hosts (fwd_in, fwd_hid, fwd_out, square_1024, square_4096 rows) -->
+
+- **At the network's shapes,** cuBLAS is 1.68–3.07× faster than the tiled kernel on the Orin, including the first layer, where the tiled kernel beats cuBLAS on the 4070.
+- **On large matrices** the tiled kernel reaches a larger share of the Orin's peak (30.9% at 4096³) than of the 4070's (22.7%), and the gap to cuBLAS narrows from 3.27× to 2.00×. <!-- src: report/evidence/derived.md section J (cuBLAS/fnn columns) -->
+
+**Why the GPU speedup is larger on the Jetson.** A speedup is CPU time over GPU time, so the Jetson's speedup divided by the desktop's equals (how much slower the Jetson's CPU is) / (how much slower its GPU is). In the end-to-end table:
+- **The CPU side.** The Jetson's single ARM core is 4.80–7.36× slower than the i7's on every dataset except chess (2.23×). The register-blocked forward and gradient products of Section 3.5 lose the most (8.69× and 7.67× in the kernel breakdown), the backprop product, which uses a different kernel, the least (2.77×). One candidate reason, not tested, is that the 4 × 16 register tile was tuned on the x86 machine. <!-- src: report/evidence/derived.md section J (end-to-end table; kernel ratio table: matmul, matmul_at_b, matmul_a_bt CPU column) -->
+- **The GPU side.** The Orin's GPU is only 1.37–2.34× slower than the RTX 4070, although its FP32 peak is 14.7× lower. At these layer sizes neither GPU is limited by arithmetic: both run their in-network GEMMs far below peak, and both pay similar per-launch costs (batch 8, above).
+- **Result.** On full covertype the CPU ratio is 4.81 and the GPU ratio 1.96, so the speedup rises from 2.70× to 6.61× (×2.45). On connect4 the ratios are 7.27 and 2.34 and the speedup rises from 5.08× to 15.82× (×3.11). The larger speedup therefore says as much about the weak CPU baseline as about the GPU. In absolute terms the Orin's GPU is still the slower of the two GPUs on every dataset. <!-- src: report/evidence/derived.md section J -->
+
+**Memory and the shared RAM** (`tegrastats` at 1 s intervals; fields `RAM` used/total, `SWAP`, `GR3D_FREQ` and `VDD_IN`):
+- **RAM.** 4,085 MB of the 7,607 MB were already in use before the first test. During the full benchmark the RAM in use peaked at 4,805 MB, in its last seconds, which belong to the GEMM micro-benchmark. Swap never exceeded 2 MB, so the runs had ample headroom.
+- **Per process.** The full covertype run peaks at 144.6 MB of device memory, and the CUDA runtime adds about 82 MB of host memory (273.8 → 356.2 MB peak RSS), against about 100 MB on the desktop. On the Jetson both come out of the same RAM. <!-- src: report/evidence/derived.md section E, ubuntu (covertype GPU peak MB, CPU/GPU peak RSS MB) -->
+- **GPU utilization.** `GR3D_FREQ` ranged from 0% (CPU runs) to 99%. It read a median 95% during the covertype GPU runs, but also 93% during the launch-bound batch-8 runs of the sweep. It therefore reports the share of time the GPU is busy, and cannot tell a full GPU from one running tiny kernels back to back.
+- **Power.** Board input power (`VDD_IN`) was 7.4 W before the tests, a median 9.5 W during the covertype GPU runs and 8.4 W during the CPU runs, and at most 16.1 W, also in the last seconds of the benchmark. <!-- src: report/evidence/derived.md section K (first sample; full benchmark window; GR3D_FREQ during individual GPU runs) -->
 
 ### 9.9 Limitations
 
-- **Memory checking.** compute-sanitizer could not attach under WSL2, so device memory checking has so far run only through the sanitizer builds of the shared host code, not the kernels. [TODO: Jetson memcheck]
+- **Memory checking.** compute-sanitizer could not attach under WSL2. On the Jetson it ran only under `sudo`, and only on one small network (2-8-3, no validation split, 2 epochs), with 0 errors in both modes. The tuned configurations were never run under memcheck. `tests/test_cuda.py` reports the Jetson's non-root refusal as a FAIL rather than a SKIP. <!-- src: results/lab_memcheck_sudo_ubuntu.log; results/lab_test_cuda_ubuntu.log [5] -->
+- **One Jetson session.** All Jetson numbers come from one board in one session (median of 3 repetitions), in the MAXN_SUPER power mode; other power modes would change them.
 - **Profiling tool.** `nsys` 2023.4 under WSL2 writes only an unconverted trace, so the kernel breakdown uses the program's own cudaEvent timing.
 - **Launch-bound regime.** The small-batch regime appears launch-bound (Section 9.6). CUDA graphs, fusing the element-wise kernels into the GEMM epilogue, or a persistent kernel are the usual remedies; none is implemented.
 - **Single-threaded CPU.** The CPU comparison uses one core, as stated in Section 9.2. <!-- src: GPU_DESIGN.md, Timing section (nsys 2023.4) -->
@@ -980,7 +1109,7 @@ The tuned network reaches 95.07% on full covertype, comparable to scikit-learn's
 - **GPU.** Writing down the CPU's arithmetic contract made a GPU implementation possible whose exact mode is byte-identical to the CPU, including ports of `expf` and `tanhf` verified on all 2³² inputs.
 - **Where the GPU helps.** On the RTX 4070 it helps only when each mini-batch carries enough work: up to 24.63× for wide layers and large batches, but slower than one CPU core for small ones. <!-- src: results/before_after.csv; report/evidence/derived.md sections B and F; report/evidence/test_cuda.txt -->
 
-[TODO: Jetson] one or two sentences on the Jetson results.
+**Jetson.** On the Jetson Orin Nano Super the same code is byte-exact as well, and its GPU gains more over its own CPU core (6.61× on full covertype against 2.70× on the RTX 4070). That reflects mostly the slower ARM core (4.81× slower than the i7) rather than a fast GPU (1.96× slower than the 4070). <!-- src: report/evidence/derived.md section J; results/gpu_exactness_ubuntu.csv -->
 
 ## Appendix A. Building and running
 
