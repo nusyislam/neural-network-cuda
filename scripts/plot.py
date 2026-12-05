@@ -317,8 +317,20 @@ def gpu_hosts():
     return {h: k for h, k in sorted(hosts.items()) if "e2e" in k or "sweep" in k or "kernels" in k}
 
 
+# Display names of the hosts that have GPU results: (GPU, CPU). "ubuntu" is the hostname of
+# the lab's Jetson board (results/lab_machine_ubuntu.txt: "NVIDIA Jetson Orin Nano Engineering
+# Reference Developer Kit Super"); fnn is single-threaded, hence "1 core".
+HOST_NAMES = {
+    "BLACK-OUT": ("RTX 4070", "i7-14700K (1 core)"),
+    "ubuntu": ("Jetson Orin Nano Super", "Jetson CPU (ARM, 1 core)"),
+}
+
+
 def host_label(rows, host, impl="gpu"):
-    """'RTX 4070 (host)' for GPU rows, the CPU model for CPU rows."""
+    """Display name of the host's GPU (impl gpu*) or CPU (impl cpu); for an unknown host,
+    the device name from the rows plus the hostname."""
+    if host in HOST_NAMES:
+        return HOST_NAMES[host][0 if impl.startswith("gpu") else 1]
     want = (lambda i: i.startswith("gpu")) if impl.startswith("gpu") else (lambda i: i == "cpu")
     dev = next((r["device"] for r in rows if want(r.get("impl", ""))), impl.upper())
     for junk in ("NVIDIA ", "GeForce ", "(R)", "(TM)", " CPU", "Intel Core ", "Intel "):
@@ -352,7 +364,8 @@ def plot_gpu_speedup():
                          (med(r["h2d_ms"] for r in ok if r["dataset"] == d and r["impl"] == "gpu_fast") or 0)
                 ys.append(c / g if c and g else 0)
             xs = [i + (hi - (len(hosts) - 1) / 2) * w for i in range(len(datasets))]
-            ax.bar(xs, ys, w * 0.95, color=SERIES[hi], label=host_label(rows, host))
+            ax.bar(xs, ys, w * 0.95, color=SERIES[hi],
+                   label=f"{host_label(rows, host)} vs {host_label(rows, host, 'cpu')}")
             for x, y in zip(xs, ys):
                 if y:
                     ax.annotate(f"{y:.1f}x", (x, y), textcoords="offset points", xytext=(0, 2), ha="center", fontsize=7)
@@ -362,7 +375,8 @@ def plot_gpu_speedup():
         ax.set_title(f"GPU speedup over the same host's CPU, {title}", loc="left", fontsize=9)
         ax.grid(axis="x", visible=False)
     axes[0].set_ylabel("speedup (CPU time / GPU time), log scale")
-    axes[1].legend(loc="lower right")
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=len(hosts), bbox_to_anchor=(0.5, -0.06))
     fig.suptitle("End-to-end, tuned config per dataset, fixed epochs (median of reps); below 1 = GPU slower",
                  x=0.01, ha="left", fontsize=10)
     fig.tight_layout()
@@ -406,9 +420,10 @@ def plot_gpu_sweep():
             ax.set_title(f"{fkey} = {f}", loc="left")
             ax.set_xlabel(xlabel)
         axes[0].set_ylabel("ms per epoch (covertype_200k)")
-        axes[-1].legend(loc="center left", bbox_to_anchor=(1.02, 0.5), fontsize=7)
+        handles, labels = axes[0].get_legend_handles_labels()
         fig.suptitle(f"CPU (dashed) vs GPU (solid): time per epoch vs {xlabel}", x=0.01, ha="left", fontsize=10)
         fig.tight_layout()
+        fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.0), ncol=len(labels), fontsize=8)
         save(fig, name)
 
 
@@ -434,7 +449,7 @@ def plot_gpu_kernels():
     ax.set_xscale("log")
     ax.set_xlabel("ms in one epoch (log)")
     ax.set_title("Time per operation, one epoch of the tuned covertype_200k config", loc="left", fontsize=9)
-    ax.legend(fontsize=7, loc="lower right")
+    ax.legend(fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=2)
     ax.grid(axis="y", visible=False)
     ax = axes[1]
     gm = [(h, r) for h, rows in hosts.items() for r in rows if r["kind"] == "gemm_micro"]
@@ -452,13 +467,14 @@ def plot_gpu_kernels():
         pk = next((float(r["peak_gflops"]) for r in rows if r.get("peak_gflops")), None)
         if pk:
             ax.axhline(pk, color=SERIES[list(hosts).index(host)], linestyle=":", linewidth=1)
-            ax.annotate(f"FP32 peak {pk / 1000:.1f} TFLOP/s", (len(shapes) - 0.5, pk), fontsize=7, ha="right",
+            ax.annotate(f"{host_label(rows, host)} FP32 peak {pk / 1000:.1f} TFLOP/s", (-0.5, pk),
+                        fontsize=7, ha="left",
                         va="bottom", color=TEXT2)
     ax.set_xticks(range(len(shapes)), shapes, rotation=35, ha="right", fontsize=7)
     ax.set_yscale("log")
     ax.set_ylabel("GFLOP/s (log)")
     ax.set_title("GEMM micro-benchmark: fnn's tiled kernel vs cuBLAS SGEMM", loc="left", fontsize=9)
-    ax.legend(fontsize=7, loc="lower right")
+    ax.legend(fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.30), ncol=2)
     ax.grid(axis="x", visible=False)
     fig.tight_layout()
     save(fig, "gpu_kernels")
