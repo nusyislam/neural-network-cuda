@@ -164,7 +164,7 @@ def main():
     for name in ("mushroom", "adult", "connect4", "covertype_50k"):
         tr, te = os.path.join(PROC, f"{name}.train.csv"), os.path.join(PROC, f"{name}.test.csv")
         if not (os.path.exists(tr) and os.path.exists(te)):
-            check(f"CPU vs GPU {name}", "SKIP", "data/processed missing (unpack fnn_data.tgz)")
+            check(f"CPU vs GPU {name}", "SKIP", "data/processed missing (run make data, or unpack fnn_data.tgz offline)")
             continue
         args = ["--train", tr, "--test", te] + cfg_args(tuned[name], epochs=a.epochs, patience=0, seed=1)
         for mode, extra in (("exact", ["--exact"]), ("fast", [])):
