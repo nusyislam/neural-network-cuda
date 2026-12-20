@@ -78,7 +78,7 @@ environment in `.venv` and installs NumPy, pandas and scikit-learn from
 RTX 40 series (sm_89) and Jetson Orin (sm_87), plus PTX for newer GPUs.
 
 ```sh
-git clone https://github.com/nusyislam/fnn.git
+git clone https://github.com/nusyislam/neural-network-cuda.git
 cd fnn
 make              # ./fnn (-O3), ./fnn_debug (AddressSanitizer + UBSan), ./fnn_f64 (double precision)
 make test         # validation suite, run on both ./fnn and ./fnn_debug
